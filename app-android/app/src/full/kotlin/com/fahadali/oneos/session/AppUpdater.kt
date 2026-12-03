@@ -44,6 +44,8 @@ object AppUpdater : BackgroundJob<AppUpdater.State>(State(), "oneos-update") {
         val busy: Boolean get() = phase == Phase.CHECKING || phase == Phase.DOWNLOADING || phase == Phase.INSTALLING
     }
 
+    private const val FORK_UPDATES_OFF = true
+    private const val FORK_UPDATES_MESSAGE = "Update checks are off in this fork (oneos-oneui51)."
     private const val PREFS = "oneos-update"
     private const val APK = "OneOS.apk"
     private const val ROOT_PROBE_MS = 15_000L
@@ -86,6 +88,8 @@ object AppUpdater : BackgroundJob<AppUpdater.State>(State(), "oneos-update") {
     /** Reads update.json unless it was read in the last hours ([force]: now). */
     fun check(ctx: Context, force: Boolean = false) {
         if (state.busy) return
+        // oneos-oneui51 fork: never ask the official OneOS releases for an update; this build is its own line.
+        if (FORK_UPDATES_OFF) { update(State(Phase.FAILED, message = FORK_UPDATES_MESSAGE)); return }
         val app = ctx.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()

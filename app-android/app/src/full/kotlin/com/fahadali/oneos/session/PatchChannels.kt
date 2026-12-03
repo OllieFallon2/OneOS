@@ -106,7 +106,8 @@ object PatchChannels {
         }
     }
 
-    fun stableRelease(): AppUpdate = AppUpdate.parse(fetch(AppUpdate.URL).toString(Charsets.UTF_8)).getOrThrow()
+    // oneos-oneui51 fork: the official release is never fetched to compare patch versions.
+    fun stableRelease(): AppUpdate = throw IllegalStateException("Patch update checks are off in this fork (oneos-oneui51).")
 
     private fun fetch(url: String): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
