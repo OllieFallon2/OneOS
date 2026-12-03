@@ -26,7 +26,12 @@ def main(root):
     if len(hits) != 1:
         sys.exit(f"SystemServer.smali: {len(hits)} found")
     text = open(hits[0]).read()
-    if "Lcom/samsung/android/knoxguard30/service/KnoxGuard30Service;-><init>" not in text:
+    # Android 13 One UI 5.1 (oneos-oneui51 fork): the older KnoxGuardSeService / KnoxGuardService
+    # (first_api_level >= 30 picks the Se one) behind the same factory-build check and StartKnoxGuard
+    # trace. In a guest it would reach One UI's KnoxGuard TA, whose state is One UI's own: not started.
+    if not any(f"Lcom/samsung/android/{c};-><init>" in text for c in (
+            "knoxguard30/service/KnoxGuard30Service", "knoxguard/service/KnoxGuardSeService",
+            "knoxguard/service/KnoxGuardService")):
         print("KnoxGuard 3.0: not in this build", file=sys.stderr)
         return
     if "OneOS: KnoxGuard 3.0 not started" in text:

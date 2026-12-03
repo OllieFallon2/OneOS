@@ -21,7 +21,10 @@ import sys
 CALLS = re.compile(
     r"^\s*invoke-interface \{[^}]*\}, Landroid/os/IVold;->"
     r"(createUserStorageKeys|destroyUserStorageKeys|setCeStorageProtection|"
-    r"unlockCeStorage|lockCeStorage)\([^)]*\)V\s*$"
+    r"unlockCeStorage|lockCeStorage|"
+    # Android 13's names for the same key management (oneos-oneui51 fork, One UI 5.1)
+    r"createUserKey|destroyUserKey|addUserKeyAuth|clearUserKeyAuth|fixateNewestUserKeyAuth|"
+    r"unlockUserKey|lockUserKey)\([^)]*\)V\s*$"
 )
 # One UI 9.5 (S948BXXU6ZZKN): Samsung's "keep storage" key calls, the same kind as
 # setCeStorageProtection / unlockCeStorage / lockCeStorage (LockSettingsService,
@@ -77,7 +80,11 @@ def main(root):
     ONEUI95 = {"createUserStorageKeys": 1, "destroyUserStorageKeys": 1,
                "setCeStorageProtection": 2, "unlockCeStorage": 1, "lockCeStorage": 1,
                "lockKeepKeyStorage": 2, "setKeepKeyStorageProtection": 1, "unlockKeepKeyStorage": 1}
-    if removed != 5 and names != ONEUI95:
+    # Android 13 (One UI 5.1, S911BXXS3AWIF): StorageManagerService's seven key calls, lock and
+    # unlock twice each.
+    A13 = {"createUserKey": 1, "destroyUserKey": 1, "addUserKeyAuth": 1, "clearUserKeyAuth": 1,
+           "fixateNewestUserKeyAuth": 1, "unlockUserKey": 2, "lockUserKey": 2}
+    if removed != 5 and names != ONEUI95 and names != A13:
         sys.exit(f"expected 5 IVold key calls, found {removed}")
     for d in sorted(changed_dirs):
         print(d)

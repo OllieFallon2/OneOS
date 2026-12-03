@@ -402,6 +402,19 @@ def check_error_unknown(lines, i, end):
     anchor = [k for k in range(i, end) if '"Cannot create user of invalid user type: "' in lines[k]]
     if len(anchor) != 1:
         sys.exit("createUserInternalUncheckedNoTracing: invalid user type message not found exactly once")
+    # Android 13 (oneos-oneui51 fork): an unknown user type is logged and refused with `return null`
+    # (Slog.e, then return-object of a register holding 0), not thrown; the method throws
+    # CheckedUserOperationException only for its later checks (too many users, code 6). The
+    # entry code below throws as Android 15+ does, which the method's Throws contract already covers.
+    k = anchor[0] + 1
+    while k < end and not lines[k].strip().startswith(("return", "throw", "if-", "goto", ":")):
+        k += 1
+    if k < end and re.match(r"^\s*return-object (v\d+)$", lines[k]):
+        reg = lines[k].split()[-1]
+        before = "\n".join(lines[anchor[0]:k])
+        if "Landroid/util/Slog;->e(" in before and last_write(lines, reg, k, i) == f"const/4 {reg}, 0x0":
+            return
+        sys.exit("createUserInternalUncheckedNoTracing: invalid user type returns without Slog.e/null, unexpected build")
     call = next((k for k in range(anchor[0], end) if lines[k].strip().endswith(THROW_HELPERS)), None)
     if call is None:
         sys.exit("createUserInternalUncheckedNoTracing: no throwCheckedUserOperationException after the invalid user type message")

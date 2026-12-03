@@ -40,7 +40,9 @@ import sys
 
 VOLD = ("destroyUserStorage", "prepareUserStorage", "format", "partition",
         "forgetPartition", "moveStorage", "onUserRemoved", "abortChanges",
-        "startCheckpoint", "shutdown", "sdlockErase")
+        "startCheckpoint", "shutdown", "sdlockErase",
+        "createUserKey", "destroyUserKey", "addUserKeyAuth", "clearUserKeyAuth",
+        "fixateNewestUserKeyAuth")  # last five: Android 13 (VOLD_A13_KEYS)
 INSTALLD = ("destroyUserData", "destroyAppData", "clearAppData",
             "clearAppDataWithPreservedCacheEntries", "destroyAppDataSnapshot",
             "destroyCeSnapshotsNotSpecified", "destroyPccData", "rmPackageDir",
@@ -48,7 +50,17 @@ INSTALLD = ("destroyUserData", "destroyAppData", "clearAppData",
             "copyAppDataPath", "migrateAppData", "restoreAppDataSnapshot",
             "onPrivateVolumeRemoved", "freeCache", "reconcileSdkData")
 KEYSTORE = ("clearNamespace", "onUserRemoved", "onUserLskfRemoved", "onUserAdded",
-            "migrateKeyNamespace", "initUserSuperKeys", "deleteAllKeys")
+            "migrateKeyNamespace", "initUserSuperKeys", "deleteAllKeys",
+            # Android 13 (oneos-oneui51 fork): on One UI 9's keystore2 these codes land on other methods
+            # (onUserPasswordChanged 3 = onUserRemoved, getState 5 = clearNamespace), so none may pass.
+            "onUserPasswordChanged", "getState", "onDeviceOffBody")
+# Android 13 (oneos-oneui51 fork): android.security.Authorization.onLockScreenEvent is code 2, One UI 9's
+# onDeviceUnlocked (another argument layout); the guest's lock screen is its own, so it never reaches keystore2.
+AUTH_CALL = re.compile(
+    r"^\s*invoke-static(?:/range)? \{[^}]*\}, Landroid/security/Authorization;->(onLockScreenEvent)\([^)]*\)([IV])\s*$")
+# Android 13's user-key API on IVold (One UI 9's vold has none of these methods; the guest's gvld has no keys).
+VOLD_A13_KEYS = ("createUserKey", "destroyUserKey", "addUserKeyAuth", "clearUserKeyAuth",
+                 "fixateNewestUserKeyAuth")
 # One UI 9.5 (S948BXXU6ZZKN): Samsung's additions with the same danger. Keep storage
 # (Samsung's per-user encrypted store: create/prepare/lock/unlock/destroy and the
 # per-package keep-data wipes) and Knox's DualDAR / RCP file calls act on the same user ids
@@ -76,7 +88,8 @@ QUOTA = (".method public isQuotaSupported(Ljava/lang/String;Ljava/lang/String;)Z
          ".method public final isQuotaSupported(Ljava/lang/String;Ljava/lang/String;)Z")
 # "public final": One UI 9.5 (S948BXXU6ZZKN)
 CE_UNLOCKED = (".method public isCeStorageUnlocked(I)Z",
-               ".method public final isCeStorageUnlocked(I)Z")
+               ".method public final isCeStorageUnlocked(I)Z",
+               ".method public isUserKeyUnlocked(I)Z")  # Android 13's name (oneos-oneui51 fork)
 # (IILjava/lang/String;)V: One UI 9.5 (S948BXXU6ZZKN) reordered the parameters.
 DESTROY_LI = re.compile(
     r"^\.method (?:public |final )*destroyUserDataLI\((?:Ljava/lang/String;II|IILjava/lang/String;)\)V$")
@@ -116,9 +129,13 @@ def guard_calls(lines, rel, counts):
             key = f"{m.group(1)}.{m.group(2)}"
         else:
             m = KEYSTORE_CALL.match(line)
+            cls = "AndroidKeyStoreMaintenance"
             if not m or m.group(1) not in KEYSTORE:
-                continue
-            lines[i] = f"    # OneOS: AndroidKeyStoreMaintenance.{m.group(1)} dropped (shared keystore2)\n    nop"
+                m = AUTH_CALL.match(line)
+                cls = "Authorization"
+                if not m:
+                    continue
+            lines[i] = f"    # OneOS: {cls}.{m.group(1)} dropped (shared keystore2)\n    nop"
             if m.group(2) == "I":
                 # The result, if used, reads as success. Any register: Pixel's
                 # R8 code takes it in p3 (run 40: a move-result left without its
@@ -131,9 +148,9 @@ def guard_calls(lines, rel, counts):
                     if r:
                         lines[j] = f"    const/4 {r.group(1)}, 0x0"
                     elif s.startswith("move-result"):
-                        sys.exit(f"{rel}: AndroidKeyStoreMaintenance.{m.group(1)}: unexpected {s!r} after the dropped call")
+                        sys.exit(f"{rel}: {cls}.{m.group(1)}: unexpected {s!r} after the dropped call")
                     break
-            key = f"AndroidKeyStoreMaintenance.{m.group(1)}"
+            key = f"{cls}.{m.group(1)}"
         counts[key] = counts.get(key, 0) + 1
         dirty = True
         print(f"{rel}: {key} dropped", file=sys.stderr)

@@ -293,6 +293,7 @@ def samsung_sites(root, foreign_at):
 
 
 def main(root):
+    global TARGETS
     classes = {BASE: [], IMPL: []}
     foreign = []
     foreign_at = []
@@ -311,7 +312,13 @@ def main(root):
                     continue  # its own calls are classified below
             if "ApexManager" in text and cls not in classes:
                 sup = re.search(r"^\.super (\S+)$", text, re.M)
-                if sup and sup.group(1) in (BASE, IMPL):
+                # Android 13 (oneos-oneui51 fork): ApexManagerFlattenedApex, the no-APEX-updates sibling,
+                # is allowed as long as it never calls apexd (it answers from /system/apex alone).
+                if sup and sup.group(1) == BASE and cls == "Lcom/android/server/pm/ApexManager$ApexManagerFlattenedApex;" \
+                        and APEXD + "->" not in text:
+                    print(f"{os.path.relpath(path, root)}: ApexManagerFlattenedApex never calls apexd, left as it is",
+                          file=sys.stderr)
+                elif sup and sup.group(1) in (BASE, IMPL):
                     sys.exit(f"{os.path.relpath(path, root)}: {cls} extends {sup.group(1)}, "
                              "expected ApexManagerImpl to be ApexManager's only subclass")
             if APEXD + "->" in text and not (cls or "").startswith("Landroid/apex/"):
@@ -327,6 +334,14 @@ def main(root):
     base_path = classes[BASE][0]
     with open(base_path) as f:
         base = methods(f.read().split("\n"), base_path)
+    # Android 13 (oneos-oneui51 fork): the rebootless install is installPackage(File, PackageParser2)V; it
+    # throws the same PackageManagerException(-110) when apexd refuses, so it gets the same treatment.
+    a13_install = "installPackage(Ljava/io/File;Lcom/android/server/pm/parsing/PackageParser2;)V"
+    new_install = "installPackage(Ljava/io/File;Z)Landroid/apex/ApexInfo;"
+    if a13_install in base and new_install not in base:
+        THROW[a13_install] = THROW.pop(new_install)
+        TARGETS = tuple(a13_install if t == new_install else t for t in TARGETS)
+        print("ApexManager: Android 13's installPackage(File, PackageParser2)", file=sys.stderr)
     targets = TARGETS
     samsung = False
     path = classes[IMPL][0]

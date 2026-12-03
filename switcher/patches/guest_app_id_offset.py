@@ -226,6 +226,54 @@ SAMSUNG = re.compile("\n".join([
     rf"add-int/lit16 (?P=size), (?P=size), 0x2710",
     r"return (?P=size)",
 ]))
+# Android 13 (One UI 5.1, S911BXXS3AWIF; oneos-oneui51 fork): the stock loop on WatchedArrayList's own
+# size()/get()/set()/add() (no mStorage), a label before the return, then a rescan from index 0 when the
+# list holds 10000 entries, then the append. Patched like One UI 9.5's: the stock prologue, rescan from 5000.
+A13 = re.compile("\n".join([
+    rf"iget-object (?P<l0>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l0)\}}, {W}->size\(\)I",
+    rf"move-result (?P<size>{R})",
+    rf"iget (?P<i>{R}), p0, {F}",
+    r"add-int/lit16 (?P=i), (?P=i), -0x2710",
+    r"(?P<loop>:\w+)",
+    r"if-ge (?P=i), (?P=size), (?P<full>:\w+)",
+    rf"iget-object (?P<l1>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l1), (?P=i)\}}, {W}->get\(I\)Ljava/lang/Object;",
+    rf"move-result-object (?P<o>{R})",
+    r"if-nez (?P=o), (?P<next>:\w+)",
+    rf"iget-object (?P<l2>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l2), (?P=i), p1\}}, {W}->set\(ILjava/lang/Object;\)Ljava/lang/Object;",
+    r"(?P<done>:\w+)",
+    r"add-int/lit16 (?P=i), (?P=i), 0x2710",
+    r"return (?P=i)",
+    r"(?P=next)",
+    r"add-int/lit8 (?P=i), (?P=i), 0x1",
+    r"goto(?:/16|/32)? (?P=loop)",
+    r"(?P=full)(?:\nnop)?",
+    rf"const/16 (?P=i), 0x270f",
+    r"if-le (?P=size), (?P=i), (?P<append>:\w+)",
+    rf"(?P<rescan_start>const/4 (?P=i), 0x0)",
+    r"(?P<wloop>:\w+)",
+    r"if-ge (?P=i), (?P=size), (?P<wfull>:\w+)",
+    rf"iget-object (?P<l3>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l3), (?P=i)\}}, {W}->get\(I\)Ljava/lang/Object;",
+    rf"move-result-object (?P<o2>{R})",
+    r"if-nez (?P=o2), (?P<wnext>:\w+)",
+    rf"iget-object (?P<l4>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l4), (?P=i), p1\}}, {W}->set\(ILjava/lang/Object;\)Ljava/lang/Object;",
+    r"goto(?:/16|/32)? (?P=done)",
+    r"(?P=wnext)",
+    r"add-int/lit8 (?P=i), (?P=i), 0x1",
+    r"goto(?:/16|/32)? (?P=wloop)",
+    r"(?P=wfull)(?:\nnop)?",
+    rf"const/4 (?P<m>{R}), -0x1",
+    r"return (?P=m)",
+    r"(?P=append)",
+    rf"iget-object (?P<l5>{R}), p0, {L}",
+    rf"invoke-virtual \{{(?P=l5), p1\}}, {W}->add\(Ljava/lang/Object;\)Z",
+    rf"add-int/lit16 (?P=size), (?P=size), 0x2710",
+    r"return (?P=size)",
+]))
 DEBUG = (".line ", ".local ", ".end local ", ".restart local ", ".param ", ".end param", ".prologue")
 
 
@@ -326,18 +374,31 @@ def main(root):
     if not code:
         code = SAMSUNG.fullmatch("\n".join(instructions(lines[i + 2:end])))
         one_ui = bool(code)
+    a13 = False
+    if not code:
+        code = A13.fullmatch("\n".join(instructions(lines[i + 2:end])))
+        a13 = bool(code)
     if not code:
         code = VIVO.fullmatch("\n".join(instructions(lines[i + 2:end])))
         if not code:
             sys.exit(f"{rel}: acquireAndRegisterNewAppId is not the expected scan-then-append loop "
                      "(index = mFirstAvailableAppId - 10000, bound 9999, -1 when full), nor vivo's form; not patched")
         vivo(lines, i, end, code, rel)
-    if one_ui:
+    if a13:
+        hits = [k for k in range(i + 2, end) if lines[k].strip() == code["rescan_start"]]
+        if len(hits) != 1:
+            sys.exit(f"{rel}: Android 13 form: rescan start found {len(hits)} times; not patched")
+        k = hits[0]
+        ind = lines[k][:len(lines[k]) - len(lines[k].lstrip())]
+        lines[k:k + 1] = [ind + "# OneOS Android 13: the rescan when full starts at index 5000 (app id 15000), not 0.",
+                          ind + f"const/16 {code['i']}, {hex(FIRST_INDEX)}"]
+        print(f"{rel}: Android 13 form: loop index {code['i']}, size {code['size']}, rescan from index 5000", file=sys.stderr)
+    elif one_ui:
         if int(m.group(1)) < 3:
             sys.exit(f"{rel}: acquireAndRegisterNewAppId: expected .locals >= 3 for the One UI form")
         samsung(lines, i, end, code, rel)
         print(f"{rel}: loop index {code['i']} from mFirstAvailableAppId, size {code['size']}", file=sys.stderr)
-    else:
+    elif not a13:
         print(f"{rel}: loop index {code['i']} from mFirstAvailableAppId, size {code['size']}, "
               f"returns {code['r1']} / {code['r2']} / -1 in {code['m']}", file=sys.stderr)
     j = entry(lines, i)
