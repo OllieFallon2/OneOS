@@ -142,6 +142,8 @@ object Images {
     const val ID_ONEUI95 = "oneui95-s948b"
     const val ID_PIXELOS_ONYX = "pixelos17-onyx"
     const val ID_EVOX_GARNET = "evox17-garnet"
+    /** oneos-oneui51 fork: the Galaxy S23's own One UI 5.1 (Android 13), recognised but not offered ([NOT_YET]). */
+    const val ID_ONEUI51_S23 = "oneui51-s911b"
 
     /** Where root stages the unpacked image. */
     const val STAGE_NAME = "system.raw"
@@ -741,6 +743,46 @@ object Images {
 
     val ALL: List<ImageRef> = listOf(FIND_N6, FIND_X9U_IN_1105, PIXEL_YOGI, PIXEL_KODIAK, PIXEL_KOMODO, INFINITYX, HYPEROS_LHASA, HYPEROS_HONGKONG, NOTHING_METROID, NOTHING_ASTEROIDS, OXYGEN16, OXYGEN17_PAD, ORIGINOS7, LINEAGE24, ONEUI95, PIXELOS_ONYX, EVOX_GARNET)
 
+    /**
+     * One UI 5.1 (oneos-oneui51 fork, 2026-12-04): Android 13 (SDK 33) from the Galaxy S23's own firmware,
+     * S911BXXS3AWIF (XSA, security patch 2023-10-01). system, system_ext and product in MysticGSI's merged layout
+     * (system_ext and product under /system, /system_ext and /product links to them); vendor and odm are not in it
+     * (the phone's are bound in). Every stock owner, mode, mtime and xattr (security.selinux, security.capability)
+     * kept; built with the fork's tools/erofs2ext4.py, not MysticGSI, and no debloat. Raw image checked with
+     * e2fsck -fn and sampled file by file against the firmware's EROFS partitions.
+     *
+     * Deliberately NOT in [ALL] and offered by no phone: [CompatEvaluator] requires a guest's SDK to equal the
+     * host's (37 on One UI 9), and the fork's research shows why that rule protects the phone here. One UI 9's
+     * servicemanager and keystore2 number their binder methods differently from Android 13 (an Android 13
+     * IKeystoreMaintenance.getState would run One UI 9's clearNamespace), and no package set guards that yet.
+     * [ImageIdentifier.identify] names it, so a picked file is refused with that reason.
+     */
+    val ONEUI51_S23 = ImageRef(
+        id = ID_ONEUI51_S23,
+        label = "One UI 5.1, Galaxy S23 build",
+        shortName = "Galaxy S23 (One UI 5.1)",
+        name = "One UI 5.1",
+        variant = null,
+        blurb = "Samsung's One UI 5.1 (Android 13) from the Galaxy S23 itself. Not supported yet.",
+        downloadUrl = null,
+        sdk = 33,
+        buildId = "S911BXXS3AWIF",
+        gzName = "OneOS_OneUI5.1_S23_S911BXXS3AWIF.img.gz",
+        gzBytes = 4_691_821_794L,
+        gzSha256 = "ad17a65fa59a3c30b54ff41570aec422e375c94587c97f25210a915c205fc8bd",
+        rawBytes = 9_618_587_648L,
+        rawSha256 = "f810e6adc1dfec31aad5605281b960cd892b2cfe06ff5b18e67dd314d6b616ca",
+        testedOn = null,
+        cpuRequired = emptyList(),
+        cpuUsedByApps = emptyList(),
+        googleServices = true,
+        presentsGms = false,
+        family = SystemFamily.ONEUI,
+    )
+
+    /** Images this build recognises by size and hash but never sets up (see [ONEUI51_S23]). */
+    val NOT_YET: List<ImageRef> = listOf(ONEUI51_S23)
+
     fun byId(id: String, images: List<ImageRef> = ALL): ImageRef? = images.firstOrNull { it.id == id }
 
     /**
@@ -842,6 +884,9 @@ object ImageIdentifier {
     const val R_NOT_CHECKED = "not-checked"
     const val R_DAMAGED = "damaged"
 
+    /** An image in [Images.NOT_YET] (oneos-oneui51 fork). */
+    const val R_NOT_YET = "not-yet"
+
     /** The .gz of an image an earlier build took ([Images.RETIRED]). */
     const val R_RETIRED = "retired"
 
@@ -866,10 +911,24 @@ object ImageIdentifier {
         profile: PhoneProfile?,
         images: List<ImageRef> = Images.ALL,
         retiredImages: List<RetiredImage> = Images.RETIRED,
+        notYet: List<ImageRef> = Images.NOT_YET,
     ): ImageIdentity {
         val name = check.displayName?.takeIf { it.isNotBlank() }?.let { "'${it.take(120)}'" } ?: "This file"
         val size = check.hashedBytes ?: check.bytes
         val wantText = accepts(profile, images)
+        // oneos-oneui51 fork: an image this build knows but cannot set up yet is refused by name, never staged.
+        notYet.firstOrNull { size != null && (it.gzBytes == size || it.rawBytes == size) }?.let { y ->
+            return ImageIdentity(
+                ImageState.UNKNOWN, null,
+                block(
+                    "Not supported yet",
+                    "$name has the size of the ${y.label} image (${y.gzName}). This build recognises it but does not set it up: " +
+                        "it is Android ${AndroidRelease.name(y.sdk)}, and a guest must run the phone's own Android version until " +
+                        "the fork's guards for older guests exist.",
+                    R_NOT_YET,
+                ),
+            )
+        }
 
         if (size == null) {
             return ImageIdentity(

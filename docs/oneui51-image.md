@@ -1,0 +1,84 @@
+# One UI 5.1 guest image (oneos-oneui51 fork)
+
+`OneOS_OneUI5.1_S23_S911BXXS3AWIF.img.gz` is the Galaxy S23's own One UI 5.1 (Android 13, SDK 33), built
+2026-12-04 in OneOS's image format. The app knows it (`Images.ONEUI51_S23`) but offers it to no phone and
+refuses it by name when picked: see "Why the app does not offer it".
+
+| | |
+| --- | --- |
+| Source firmware | SM-S911B XSA `S911BXXS3AWIF` (AP `…_meta_OS13.tar.md5`), security patch 2023-10-01 |
+| `.img.gz` | 4,691,821,794 bytes, SHA-256 `ad17a65fa59a3c30b54ff41570aec422e375c94587c97f25210a915c205fc8bd` |
+| Unpacked (`system.raw`) | 9,618,587,648 bytes, SHA-256 `f810e6adc1dfec31aad5605281b960cd892b2cfe06ff5b18e67dd314d6b616ca` |
+| Contents | 8,420 entries: 6,810 files, 1,326 directories; system 7,283, system_ext 739, product 396 |
+
+## How OneOS images are made (upstream)
+
+1. **Partitions out of the firmware**: system, system_ext, product, odm (`scripts/payload-stream.py` for OTA
+   payloads). Vendor is never part of a guest image.
+2. **MysticGSI** (`scripts/mysticgsi-from-images.py`, MysticGSI's `make.RomPorter`): unpacks the partitions,
+   applies its per-SDK, per-OEM patch set (`patches/<sdk>/<oem>`, `patches/all/<release>`), merges
+   system_ext and product into `/system/system_ext` and `/system/product` with `/system_ext` and `/product`
+   links at the root (`make.py`, `prepare()`; odm is not merged), keeps the stock SELinux labels and writes one
+   ext4 image (`_write_image`).
+3. **OneOS reads it as ext4**: `guest_prepare.sh` attaches `system.raw` with `losetup -r` and mounts it
+   `-t ext4 -o ro` as the guest's root; `scripts/make-overlays.sh` reads files from it with `debugfs`. The
+   app takes it as a single gzip and checks the gz size and SHA-256, the ext4 magic at byte 1080, the unpacked
+   size and SHA-256 (`PrepareJob.kt`, `Images.kt`).
+4. **The package set**: `make-overlays.sh` patches the image's `services.jar` and others (storage, installd,
+   vold, keystore and app-id guards); the files are pinned in `PackageSets.kt` and
+   `app-android/packages/<set>.sha256`, and root's table in `oneos_root.sh` ties phone, image and set together.
+
+Of MysticGSI's work, OneOS relies on the merged layout and the stock labels. Its Treble additions
+(`patches/all/13`: init scripts, `rw-system.sh`, device overlays) serve a GSI booted by its own init; a OneOS
+guest has none, and MysticGSI's One UI 13 `rw-system-add.sh` binds over `/vendor`, which in a OneOS session is
+One UI's own.
+
+## How this image was made
+
+MysticGSI needs PyPI packages and runs its own prebuilt native tools; neither was usable or acceptable on the
+build machine. The same layout was produced with the scripts in `scripts/oneui51/` and Ubuntu's e2fsprogs
+1.46.5 (`mke2fs`, `debugfs`, `e2fsck`). Every step is resumable (each run stops by itself in under three
+minutes) and holds at most one file in memory.
+
+```sh
+T=scripts/oneui51; AP=…/AP_S911BXXS3AWIF_…_OS13.tar.md5; W=work/oneui51
+python3 $T/fw2.py unlz4 "$AP" super.img.lz4 $W/super.sparse     # repeat until DONE
+python3 $T/fw2.py index $W/super.sparse
+for p in system system_ext product; do python3 $T/fw2.py part $W/super.sparse $p $W/$p.img; done  # repeat until DONE
+python3 $T/erofs2ext4.py plan  $W/image $W/system.img $W/system_ext.img $W/product.img
+python3 $T/erofs2ext4.py mkfs  $W/image
+python3 $T/erofs2ext4.py fill  $W/image                         # repeat until DONE
+python3 $T/erofs2ext4.py meta  $W/image                         # repeat until DONE
+e2fsck -fy $W/image/system.raw                                  # see the note below
+python3 $T/erofs2ext4.py gzip  $W/image                         # repeat until DONE
+```
+
+- Layout as MysticGSI's: the system image's root; system_ext and product copied to `/system/system_ext` and
+  `/system/product` (replacing the `/system/system_ext -> /system_ext` and `/system/product -> /product` links);
+  `/system_ext` and `/product` at the root are links to them; `/vendor` and `/odm` stay empty mount points.
+- Kept from the EROFS inodes: owner, group, mode, mtime and every xattr (8,420 SELinux labels, 2 file
+  capabilities: `run-as`, `simpleperf_app_runner`; 3 `user.pa`).
+- Not done (MysticGSI would): no debloat (every Samsung and Google app is in), no `ro.config.knox=false` /
+  `ro.config.dmverity=false` (in a OneOS session the guest's props only add to One UI's, and One UI defines
+  both), no Treble overlays or init scripts.
+- ext4: 4 KiB blocks, 256-byte inodes, no journal (mounted read-only), fixed UUID and hash seed.
+- Note: one `debugfs` batch was cut off by the build machine's time limit; the tool clears and rewrites a cut
+  batch, and `e2fsck -fy` then only corrected 13 free-block and free-inode counters (passes 1-4 clean).
+
+Checks done: `e2fsck -fn` clean; 65 files (690 MiB, including the three largest) byte-identical to the
+firmware's EROFS partitions; labels, owners and capabilities read back with `debugfs stat`; `/system/build.prop`
+reads `ro.build.version.oneui=50100`, SDK 33; `gzip -dc` of the `.gz` hashes to the unpacked SHA-256.
+Not checked: mounting it on a phone, or any session.
+
+## Why the app does not offer it
+
+`Images.ONEUI51_S23` sits in `Images.NOT_YET`, outside `Images.ALL`: no phone profile lists it, no package
+set exists for it, and root's table in `oneos_root.sh` does not know it, so nothing can stage or launch it.
+A picked file is refused as "Not supported yet" (`ImageIdentifier.R_NOT_YET`, `NotYetImagesTest`).
+
+The SDK rule it fails (`CompatEvaluator`: a guest's SDK equals the host's) protects the phone here. One UI 9's
+servicemanager numbers 12 of Android 13's 13 `IServiceManager` methods differently, and its keystore2 maps
+Android 13 `IKeystoreMaintenance` calls onto destructive methods (`getState` would run `clearNamespace`).
+Offering this image needs, at least: servicemanager code translation in the guest's `libbinder.so` and
+`framework.jar`, a keystore2 guard, a package set that `make-overlays.sh` can build from Android 13 smali,
+and the guest's own Samsung APEXes instead of One UI 9's.
