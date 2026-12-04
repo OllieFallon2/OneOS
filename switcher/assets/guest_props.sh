@@ -2166,6 +2166,8 @@ ro.miui.backdrop_sampling_enabled=true"
         # Diagnostics (round 18): ONEOS_A13_LD_DEBUG="<package> ..." makes the dynamic linker log every dlopen
         # and dlerror of those apps (debug.ld.app.<package>), e.g. Chrome's hidden "Failed at
         # System.loadLibrary()". Session only: each key is recorded and removed or restored at the return.
+        # Bionic logs only for dumpable processes (LinkerLogger::ResetState checks PR_GET_DUMPABLE), so
+        # this works for debuggable apps only; round 18 got nothing from Chrome.
         for pkg in ${ONEOS_A13_LD_DEBUG:-}; do
             case "$pkg" in *[!A-Za-z0-9._]*|"") continue ;; esac
             key=debug.ld.app.$pkg

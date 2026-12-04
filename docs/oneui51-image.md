@@ -82,3 +82,14 @@ Android 13 `IKeystoreMaintenance` calls onto destructive methods (`getState` wou
 Offering this image needs, at least: servicemanager code translation in the guest's `libbinder.so` and
 `framework.jar`, a keystore2 guard, a package set that `make-overlays.sh` can build from Android 13 smali,
 and the guest's own Samsung APEXes instead of One UI 9's.
+
+## Chrome (round 18)
+The image's Chrome 111 (versionCode 556311633, Trichrome "32_64": a 32-bit browser, 64-bit
+only for WebView) cannot run in this guest: OneOS gives no guest a 32-bit zygote
+(guest_props.sh blanks ro.product.cpu.abilist32), so the package manager gave Chrome
+primaryCpuAbi arm64-v8a and its Java side asked for libmonochrome.so, which exists only for
+armeabi-v7a ("Failed at System.loadLibrary()", no nativeloader line: the library was never
+found). Every start crashes, including GMS's background binds to
+CustomTabsConnectionService (the random "Chrome keeps stopping"). Fix in the guest: update
+Chrome from the Play Store, which delivers a 64-bit build for a 64-bit-only device.
+WebView (64-bit libmonochrome_64.so) is not affected.
