@@ -738,8 +738,10 @@ if [ "$A13" = 1 ]; then
     export ONEOS_NO_CAMERA_ABI=1 ONEOS_NO_CAMERA_NATIVE=1
     "$DEBUGFS" -R "dump /system/framework/framework.jar $WORK/framework-a13.jar" "$IMG" 2>/dev/null
     APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13.jar" "$ROOT/switcher/patches/guest_host_aidl_guard.py" "$WORK/framework-a13-guard.jar"
-    APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13-guard.jar" "$ROOT/switcher/patches/guest_servicemanager_codes.py" "$OUT/framework_patched.jar"
-    rm -f "$WORK/framework-a13.jar" "$WORK/framework-a13-guard.jar"
+    APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13-guard.jar" "$ROOT/switcher/patches/guest_servicemanager_codes.py" "$WORK/framework-a13-sm.jar"
+    # KeyStore.state(int) without keystore2's getState (gone in Android 15): patches/guest_keystore_state_a13.py.
+    APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13-sm.jar" "$ROOT/switcher/patches/guest_keystore_state_a13.py" "$OUT/framework_patched.jar"
+    rm -f "$WORK/framework-a13.jar" "$WORK/framework-a13-guard.jar" "$WORK/framework-a13-sm.jar"
     "$DEBUGFS" -R "dump /system/lib64/libbinder.so $WORK/libbinder64.so" "$IMG" 2>/dev/null
     "$DEBUGFS" -R "dump /system/lib/libbinder.so $WORK/libbinder32.so" "$IMG" 2>/dev/null
     [ "$(python3 -I "$ROOT/switcher/patches/guest_servicemanager_native.py" "$WORK/libbinder64.so" "$OUT/libbinder_patched.so")" = changed ] ||
@@ -831,7 +833,7 @@ python3 -I "$ROOT/scripts/check-dex.py" $JARS
     else
         if [ "$A13" = 1 ]; then
             echo "# Android 13 image (oneos-oneui51 fork): the Android 13 guards (guest_no_weaver_a13, guest_pdb_devnull_a13, guest_vaultkeeper_off_a13), KnoxGuard not started"
-            echo "# framework_patched.jar: binder calls One UI numbers differently throw before transact (patches/guest_host_aidl_guard.py); IServiceManager with One UI 9's codes (patches/guest_servicemanager_codes.py)"
+            echo "# framework_patched.jar: binder calls One UI numbers differently throw before transact (patches/guest_host_aidl_guard.py); IServiceManager with One UI 9's codes (patches/guest_servicemanager_codes.py); KeyStore.state(int) asks the guest's StorageManager when keystore2 has no getState (patches/guest_keystore_state_a13.py)"
             echo "# libbinder_patched.so, libbinder32_patched.so: BpServiceManager with One UI 9's codes (patches/guest_servicemanager_native.py)"
             echo "# host build: S911BXXUAGZIF (switcher/patches/oneui51/host_aidl_S911BXXUAGZIF.tab)"
         else
