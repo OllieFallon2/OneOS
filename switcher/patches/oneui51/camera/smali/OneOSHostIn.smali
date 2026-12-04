@@ -1,0 +1,999 @@
+.class public final Lcom/android/internal/oneos/OneOSHostIn;
+.super Ljava/lang/Object;
+.source "OneOSHostIn.java"
+
+
+# static fields
+.field private static final CAMERASERVER:I = 0x417
+
+.field private static final FIRST_SYSTEM:I = 0xffffff
+
+.field static final MAP_ACTIVITY:Ljava/lang/String; = "@ACTIVITY@"
+
+.field static final MAP_APPOPS:Ljava/lang/String; = "@APPOPS@"
+
+.field static final MAP_BATTERY_STATS:Ljava/lang/String; = "@BATTERY_STATS@"
+
+.field static final MAP_CAMERA_PROXY:Ljava/lang/String; = "@CAMERA_PROXY@"
+
+.field static final MAP_PACKAGE_NATIVE:Ljava/lang/String; = "@PACKAGE_NATIVE@"
+
+.field static final MAP_SENSOR_PRIVACY:Ljava/lang/String; = "@SENSOR_PRIVACY@"
+
+.field private static final NAMES:[Ljava/lang/String;
+
+.field private static final NESTED:Ljava/lang/ThreadLocal;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/lang/ThreadLocal<",
+            "Ljava/lang/Boolean;",
+            ">;"
+        }
+    .end annotation
+.end field
+
+.field private static final TAG:Ljava/lang/String; = "OneOSHostIn"
+
+.field private static final sMaps:[Landroid/util/SparseIntArray;
+
+.field private static sPc:I
+
+.field private static final sSeen:Landroid/util/SparseIntArray;
+
+
+# direct methods
+.method static constructor <clinit>()V
+    .locals 7
+
+    .line 27
+    new-instance v0, Ljava/lang/ThreadLocal;
+
+    invoke-direct {v0}, Ljava/lang/ThreadLocal;-><init>()V
+
+    sput-object v0, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    const/4 v0, 0x6
+
+    .line 39
+    new-array v0, v0, [Landroid/util/SparseIntArray;
+
+    sput-object v0, Lcom/android/internal/oneos/OneOSHostIn;->sMaps:[Landroid/util/SparseIntArray;
+
+    .line 40
+    const-string v5, "ICameraServiceProxy"
+
+    const-string v6, "IBatteryStats"
+
+    const-string v1, "IActivityManager"
+
+    const-string v2, "IAppOpsService"
+
+    const-string v3, "ISensorPrivacyManager"
+
+    const-string v4, "IPackageManagerNative"
+
+    filled-new-array/range {v1 .. v6}, [Ljava/lang/String;
+
+    move-result-object v0
+
+    sput-object v0, Lcom/android/internal/oneos/OneOSHostIn;->NAMES:[Ljava/lang/String;
+
+    .line 69
+    new-instance v0, Landroid/util/SparseIntArray;
+
+    invoke-direct {v0}, Landroid/util/SparseIntArray;-><init>()V
+
+    sput-object v0, Lcom/android/internal/oneos/OneOSHostIn;->sSeen:Landroid/util/SparseIntArray;
+
+    return-void
+.end method
+
+.method private constructor <init>()V
+    .locals 0
+
+    .line 43
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method private static in(II)I
+    .locals 2
+
+    const/4 v0, 0x1
+
+    if-lt p1, v0, :cond_3
+
+    const v0, 0xffffff
+
+    if-le p1, v0, :cond_0
+
+    goto :goto_0
+
+    .line 86
+    :cond_0
+    invoke-static {}, Landroid/os/Binder;->getCallingUid()I
+
+    move-result v0
+
+    const/16 v1, 0x417
+
+    if-ne v0, v1, :cond_3
+
+    sget-object v0, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v0}, Ljava/lang/ThreadLocal;->get()Ljava/lang/Object;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_1
+
+    goto :goto_0
+
+    .line 87
+    :cond_1
+    invoke-static {p0}, Lcom/android/internal/oneos/OneOSHostIn;->map(I)Landroid/util/SparseIntArray;
+
+    move-result-object v0
+
+    const/4 v1, 0x0
+
+    invoke-virtual {v0, p1, v1}, Landroid/util/SparseIntArray;->get(II)I
+
+    move-result v0
+
+    .line 88
+    invoke-static {p0, p1, v0}, Lcom/android/internal/oneos/OneOSHostIn;->note(III)V
+
+    if-lez v0, :cond_2
+
+    return v0
+
+    :cond_2
+    const/4 p0, -0x1
+
+    return p0
+
+    :cond_3
+    :goto_0
+    return p1
+.end method
+
+.method public static inActivity(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x0
+
+    .line 92
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method public static inAppOps(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x1
+
+    .line 93
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method public static inBatteryStats(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x5
+
+    .line 97
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method public static inCameraProxy(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x4
+
+    .line 96
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method public static inPackageNative(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x3
+
+    .line 95
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method public static inPermissionChecker(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 8
+
+    const/4 v0, 0x1
+
+    if-lt p1, v0, :cond_6
+
+    const v1, 0xffffff
+
+    if-le p1, v1, :cond_0
+
+    goto/16 :goto_3
+
+    .line 135
+    :cond_0
+    invoke-static {}, Landroid/os/Binder;->getCallingUid()I
+
+    move-result v1
+
+    const/16 v2, 0x417
+
+    if-ne v1, v2, :cond_6
+
+    sget-object v1, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v1}, Ljava/lang/ThreadLocal;->get()Ljava/lang/Object;
+
+    move-result-object v2
+
+    if-eqz v2, :cond_1
+
+    goto/16 :goto_3
+
+    :cond_1
+    const/4 v2, 0x3
+
+    .line 136
+    const-string v3, "OneOSHostIn"
+
+    const/4 v4, -0x1
+
+    const-string v5, "IPermissionChecker code "
+
+    if-le p1, v2, :cond_2
+
+    .line 137
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p1, " from One UI 9\'s cameraserver refused"
+
+    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-static {v3, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+
+    return v4
+
+    .line 140
+    :cond_2
+    invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
+
+    move-result-object v2
+
+    const/4 v6, 0x0
+
+    .line 142
+    :try_start_0
+    invoke-virtual {p2, v6}, Landroid/os/Parcel;->setDataPosition(I)V
+
+    .line 143
+    invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
+
+    .line 144
+    invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
+
+    .line 145
+    invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
+
+    .line 146
+    invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+
+    if-ne p1, v0, :cond_3
+
+    .line 147
+    invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+
+    goto :goto_0
+
+    :cond_3
+    invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
+
+    .line 148
+    :goto_0
+    invoke-virtual {p2}, Landroid/os/Parcel;->dataPosition()I
+
+    move-result v0
+
+    .line 149
+    invoke-virtual {v2, p2, v6, v0}, Landroid/os/Parcel;->appendFrom(Landroid/os/Parcel;II)V
+
+    .line 150
+    invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
+
+    move-result v0
+
+    if-eqz v0, :cond_4
+
+    .line 151
+    invoke-static {p2}, Lcom/android/internal/oneos/OneOSHostIn;->readHostAttribution(Landroid/os/Parcel;)Landroid/content/AttributionSourceState;
+
+    move-result-object v0
+
+    .line 152
+    invoke-virtual {v2, v0, v6}, Landroid/os/Parcel;->writeTypedObject(Landroid/os/Parcelable;I)V
+
+    goto :goto_1
+
+    .line 154
+    :cond_4
+    invoke-virtual {v2, v6}, Landroid/os/Parcel;->writeInt(I)V
+
+    .line 156
+    :goto_1
+    invoke-virtual {p2}, Landroid/os/Parcel;->dataPosition()I
+
+    move-result v0
+
+    .line 157
+    invoke-virtual {p2}, Landroid/os/Parcel;->dataSize()I
+
+    move-result v7
+
+    sub-int/2addr v7, v0
+
+    invoke-virtual {v2, p2, v0, v7}, Landroid/os/Parcel;->appendFrom(Landroid/os/Parcel;II)V
+
+    .line 158
+    invoke-virtual {v2, v6}, Landroid/os/Parcel;->setDataPosition(I)V
+
+    .line 159
+    sget-object p2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+
+    invoke-virtual {v1, p2}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_1
+
+    .line 161
+    :try_start_1
+    invoke-virtual {p0, p1, v2, p3, p4}, Landroid/os/Binder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
+
+    move-result p0
+
+    .line 162
+    invoke-static {p1}, Lcom/android/internal/oneos/OneOSHostIn;->note2(I)V
+    :try_end_1
+    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+
+    if-eqz p0, :cond_5
+
+    const/4 p0, -0x2
+
+    goto :goto_2
+
+    :cond_5
+    move p0, v4
+
+    .line 165
+    :goto_2
+    :try_start_2
+    invoke-virtual {v1}, Ljava/lang/ThreadLocal;->remove()V
+    :try_end_2
+    .catchall {:try_start_2 .. :try_end_2} :catchall_1
+
+    .line 171
+    invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
+
+    return p0
+
+    :catchall_0
+    move-exception p0
+
+    .line 165
+    :try_start_3
+    sget-object p2, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {p2}, Ljava/lang/ThreadLocal;->remove()V
+
+    .line 166
+    throw p0
+    :try_end_3
+    .catchall {:try_start_3 .. :try_end_3} :catchall_1
+
+    :catchall_1
+    move-exception p0
+
+    .line 168
+    :try_start_4
+    new-instance p2, Ljava/lang/StringBuilder;
+
+    invoke-direct {p2, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p1, " from One UI 9\'s cameraserver"
+
+    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-static {v3, p1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    :try_end_4
+    .catchall {:try_start_4 .. :try_end_4} :catchall_2
+
+    .line 171
+    invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
+
+    return v4
+
+    :catchall_2
+    move-exception p0
+
+    invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
+
+    .line 172
+    throw p0
+
+    :cond_6
+    :goto_3
+    return p1
+.end method
+
+.method public static inSensorPrivacy(Landroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
+    .locals 0
+
+    const/4 p0, 0x2
+
+    .line 94
+    invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSHostIn;->in(II)I
+
+    move-result p0
+
+    return p0
+.end method
+
+.method private static declared-synchronized map(I)Landroid/util/SparseIntArray;
+    .locals 9
+
+    const-class v0, Lcom/android/internal/oneos/OneOSHostIn;
+
+    monitor-enter v0
+
+    .line 46
+    :try_start_0
+    sget-object v1, Lcom/android/internal/oneos/OneOSHostIn;->sMaps:[Landroid/util/SparseIntArray;
+
+    aget-object v1, v1, p0
+
+    if-nez v1, :cond_6
+
+    if-eqz p0, :cond_4
+
+    const/4 v1, 0x1
+
+    if-eq p0, v1, :cond_3
+
+    const/4 v1, 0x2
+
+    if-eq p0, v1, :cond_2
+
+    const/4 v1, 0x3
+
+    if-eq p0, v1, :cond_1
+
+    const/4 v1, 0x4
+
+    if-eq p0, v1, :cond_0
+
+    .line 55
+    const-string v1, "@BATTERY_STATS@"
+
+    goto :goto_0
+
+    .line 54
+    :cond_0
+    const-string v1, "@CAMERA_PROXY@"
+
+    goto :goto_0
+
+    .line 53
+    :cond_1
+    const-string v1, "@PACKAGE_NATIVE@"
+
+    goto :goto_0
+
+    .line 52
+    :cond_2
+    const-string v1, "@SENSOR_PRIVACY@"
+
+    goto :goto_0
+
+    .line 51
+    :cond_3
+    const-string v1, "@APPOPS@"
+
+    goto :goto_0
+
+    .line 50
+    :cond_4
+    const-string v1, "@ACTIVITY@"
+
+    .line 57
+    :goto_0
+    new-instance v2, Landroid/util/SparseIntArray;
+
+    invoke-direct {v2}, Landroid/util/SparseIntArray;-><init>()V
+
+    .line 58
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v3
+
+    if-nez v3, :cond_5
+
+    .line 59
+    const-string v3, ","
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v1
+
+    array-length v3, v1
+
+    const/4 v4, 0x0
+
+    move v5, v4
+
+    :goto_1
+    if-ge v5, v3, :cond_5
+
+    aget-object v6, v1, v5
+
+    const/16 v7, 0x3a
+
+    .line 60
+    invoke-virtual {v6, v7}, Ljava/lang/String;->indexOf(I)I
+
+    move-result v7
+
+    .line 61
+    invoke-virtual {v6, v4, v7}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object v8
+
+    invoke-static {v8}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
+
+    move-result v8
+
+    add-int/lit8 v7, v7, 0x1
+
+    invoke-virtual {v6, v7}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+
+    move-result-object v6
+
+    invoke-static {v6}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
+
+    move-result v6
+
+    invoke-virtual {v2, v8, v6}, Landroid/util/SparseIntArray;->put(II)V
+
+    add-int/lit8 v5, v5, 0x1
+
+    goto :goto_1
+
+    .line 64
+    :cond_5
+    sget-object v1, Lcom/android/internal/oneos/OneOSHostIn;->sMaps:[Landroid/util/SparseIntArray;
+
+    aput-object v2, v1, p0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    move-object v1, v2
+
+    .line 66
+    :cond_6
+    monitor-exit v0
+
+    return-object v1
+
+    :catchall_0
+    move-exception p0
+
+    :try_start_1
+    monitor-exit v0
+    :try_end_1
+    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+
+    throw p0
+.end method
+
+.method private static note(III)V
+    .locals 4
+
+    shl-int/lit8 v0, p0, 0x10
+
+    or-int/2addr v0, p1
+
+    .line 74
+    sget-object v1, Lcom/android/internal/oneos/OneOSHostIn;->sSeen:Landroid/util/SparseIntArray;
+
+    monitor-enter v1
+
+    .line 75
+    :try_start_0
+    invoke-virtual {v1, v0}, Landroid/util/SparseIntArray;->get(I)I
+
+    move-result v2
+
+    const/4 v3, 0x1
+
+    add-int/2addr v2, v3
+
+    .line 76
+    invoke-virtual {v1, v0, v2}, Landroid/util/SparseIntArray;->put(II)V
+
+    .line 77
+    monitor-exit v1
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    if-eq v2, v3, :cond_1
+
+    const/16 v0, 0x64
+
+    if-eq v2, v0, :cond_1
+
+    .line 78
+    rem-int/lit16 v0, v2, 0x2710
+
+    if-nez v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    return-void
+
+    .line 79
+    :cond_1
+    :goto_0
+    const-string v0, "OneOSHostIn"
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    sget-object v3, Lcom/android/internal/oneos/OneOSHostIn;->NAMES:[Ljava/lang/String;
+
+    aget-object p0, v3, p0
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string p0, " code "
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p0, " from One UI 9\'s cameraserver "
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    if-lez p2, :cond_2
+
+    .line 80
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    const-string p1, "-> guest code "
+
+    invoke-direct {p0, p1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p0, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    goto :goto_1
+
+    :cond_2
+    const-string p0, "refused (no such method in the guest)"
+
+    :goto_1
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string p0, " ("
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p0, ")"
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 79
+    invoke-static {v0, p0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    :catchall_0
+    move-exception p0
+
+    .line 77
+    :try_start_1
+    monitor-exit v1
+    :try_end_1
+    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+
+    throw p0
+.end method
+
+.method private static note2(I)V
+    .locals 4
+
+    .line 179
+    sget-object v0, Lcom/android/internal/oneos/OneOSHostIn;->sSeen:Landroid/util/SparseIntArray;
+
+    monitor-enter v0
+
+    .line 180
+    :try_start_0
+    sget v1, Lcom/android/internal/oneos/OneOSHostIn;->sPc:I
+
+    add-int/lit8 v1, v1, 0x1
+
+    sput v1, Lcom/android/internal/oneos/OneOSHostIn;->sPc:I
+
+    .line 181
+    monitor-exit v0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    const/4 v0, 0x3
+
+    if-le v1, v0, :cond_1
+
+    .line 182
+    rem-int/lit16 v0, v1, 0x3e8
+
+    if-nez v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    return-void
+
+    :cond_1
+    :goto_0
+    const-string v0, "OneOSHostIn"
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    const-string v3, "IPermissionChecker code "
+
+    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p0, " from One UI 9\'s cameraserver, attribution rewritten ("
+
+    invoke-virtual {v2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string p0, ")"
+
+    invoke-virtual {v2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-static {v0, p0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    :catchall_0
+    move-exception p0
+
+    .line 181
+    :try_start_1
+    monitor-exit v0
+    :try_end_1
+    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+
+    throw p0
+.end method
+
+.method private static readHostAttribution(Landroid/os/Parcel;)Landroid/content/AttributionSourceState;
+    .locals 12
+
+    .line 101
+    invoke-virtual {p0}, Landroid/os/Parcel;->dataPosition()I
+
+    move-result v0
+
+    .line 102
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v1
+
+    .line 103
+    new-instance v2, Landroid/content/AttributionSourceState;
+
+    invoke-direct {v2}, Landroid/content/AttributionSourceState;-><init>()V
+
+    .line 104
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v3
+
+    iput v3, v2, Landroid/content/AttributionSourceState;->pid:I
+
+    .line 105
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v3
+
+    iput v3, v2, Landroid/content/AttributionSourceState;->uid:I
+
+    .line 106
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v3
+
+    .line 107
+    invoke-virtual {p0}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+
+    move-result-object v4
+
+    iput-object v4, v2, Landroid/content/AttributionSourceState;->packageName:Ljava/lang/String;
+
+    .line 108
+    invoke-virtual {p0}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+
+    move-result-object v4
+
+    iput-object v4, v2, Landroid/content/AttributionSourceState;->attributionTag:Ljava/lang/String;
+
+    .line 109
+    invoke-virtual {p0}, Landroid/os/Parcel;->readStrongBinder()Landroid/os/IBinder;
+
+    move-result-object v4
+
+    iput-object v4, v2, Landroid/content/AttributionSourceState;->token:Landroid/os/IBinder;
+
+    .line 110
+    invoke-virtual {p0}, Landroid/os/Parcel;->createStringArray()[Ljava/lang/String;
+
+    move-result-object v4
+
+    iput-object v4, v2, Landroid/content/AttributionSourceState;->renouncedPermissions:[Ljava/lang/String;
+
+    .line 111
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v4
+
+    const/4 v5, 0x0
+
+    .line 112
+    invoke-static {v4, v5}, Ljava/lang/Math;->max(II)I
+
+    move-result v6
+
+    new-array v7, v6, [Landroid/content/AttributionSourceState;
+
+    move v8, v5
+
+    move v9, v8
+
+    :goto_0
+    if-ge v8, v4, :cond_1
+
+    .line 115
+    invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
+
+    move-result v10
+
+    if-eqz v10, :cond_0
+
+    add-int/lit8 v10, v9, 0x1
+
+    invoke-static {p0}, Lcom/android/internal/oneos/OneOSHostIn;->readHostAttribution(Landroid/os/Parcel;)Landroid/content/AttributionSourceState;
+
+    move-result-object v11
+
+    aput-object v11, v7, v9
+
+    move v9, v10
+
+    :cond_0
+    add-int/lit8 v8, v8, 0x1
+
+    goto :goto_0
+
+    :cond_1
+    if-eq v9, v6, :cond_2
+
+    .line 118
+    new-array v4, v9, [Landroid/content/AttributionSourceState;
+
+    .line 119
+    invoke-static {v7, v5, v4, v5, v9}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+
+    move-object v7, v4
+
+    .line 122
+    :cond_2
+    iput-object v7, v2, Landroid/content/AttributionSourceState;->next:[Landroid/content/AttributionSourceState;
+
+    add-int/2addr v0, v1
+
+    .line 123
+    invoke-virtual {p0, v0}, Landroid/os/Parcel;->setDataPosition(I)V
+
+    if-eqz v3, :cond_3
+
+    .line 124
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    const-string v0, "attribution for device "
+
+    invoke-direct {p0, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v0, " ("
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    iget-object v0, v2, Landroid/content/AttributionSourceState;->packageName:Ljava/lang/String;
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v0, "): device dropped"
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    const-string v0, "OneOSHostIn"
+
+    invoke-static {v0, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+
+    :cond_3
+    return-object v2
+.end method

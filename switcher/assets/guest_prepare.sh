@@ -4554,6 +4554,18 @@ fi
 # (patches/pixel_camera_native.py); guards.txt lists them, checked above.
 # libsensorservice_patched.so (vivo OriginOS): One UI's light and hinge events as
 # scalars (make-overlays.sh; system_server aborted on the first one).
+# oneos-oneui51 round 19: Android 13's libcamera_client_patched.so (patches/a13_camera_native.py) was made
+# from the One UI 5.1 image's own library; bound only over that exact file (another image's would get
+# another build's code offsets).
+if [ "$A13_ON_A17" = 1 ] && [ -f "$STAGE/$CAM_CL" ]; then
+    A13_CL_SUM=$(sha256sum "$ROOTFS/system/lib64/libcamera_client.so" 2>/dev/null | cut -d' ' -f1)
+    if [ "$A13_CL_SUM" != 1b256e1073b8eb1d778e89f4ac92a701d974c8c9210233d2cb429b990af8496a ]; then
+        echo "!!! Android 13 session: the image's libcamera_client.so is ${A13_CL_SUM:-missing}, not the one $CAM_CL was made from; not bound"
+        CAM_CL=oneos-none
+    else
+        echo "Android 13 session: the image's libcamera_client.so is the one $CAM_CL was made from"
+    fi
+fi
 for pair in $CAM_CL:libcamera_client.so ${CAM_CI:+$CAM_CI:libcameracompatbilityinfo.so} \
             libsensorservice_patched.so:libsensorservice.so; do
     # Experimental One UI 9.5 on One UI 8: these carry One UI 9.0's camera codes, never sent to One UI 8's cameraserver

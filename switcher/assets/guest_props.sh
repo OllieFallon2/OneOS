@@ -2138,14 +2138,26 @@ ro.miui.backdrop_sampling_enabled=true"
             fi && "$RP" -n "$key" false 2>/dev/null &&
                 echo "guest_props: $key=false for the session (Android 13's ART: concurrent copying GC; One UI: ${h:-unset})"
         fi
+        # Round 19: ONEOS_A13_CAMERA=1 turns the guest's camera stack on (framework_patched.jar's OneOSCam
+        # speaks One UI 9's camera interfaces, OneOSHostIn maps One UI 9's cameraserver's calls into the
+        # guest; docs/oneui51-camera). Only with a jar that has them (guards.txt says so).
         key=config.disable_cameraservice
+        want=true
+        if [ "${ONEOS_A13_CAMERA:-0}" = 1 ]; then
+            if grep -q "^# a13 camera bridge:" "$STAGE/guards.txt" 2>/dev/null; then
+                want=false
+                echo "guest_props: Android 13 camera on (ONEOS_A13_CAMERA=1, OneOSCam bridge)"
+            else
+                echo "!!! guest_props: ONEOS_A13_CAMERA=1 but this set's framework_patched.jar has no camera bridge; camera stays off"
+            fi
+        fi
         h=$(getprop "$key")
-        if [ "$h" != true ]; then
+        if [ "$h" != "$want" ] && { [ "$want" = true ] || [ -n "$h" ]; }; then
             if getprop | grep -qF "[$key]: ["; then
                 printf '%s=%s\n' "$key" "$h" >> "$OVR"
             else
                 printf '%s\n' "$key" >> "$ADDED"
-            fi && "$RP" -n "$key" true 2>/dev/null
+            fi && "$RP" -n "$key" "$want" 2>/dev/null
         fi
         # Round 15 (S23): with USB debugging on in the guest, One UI 9's init started One UI 9's adbd, and every
         # debuggable or profileable Android 13 app process connected to its app-tracking socket with Android 13's
