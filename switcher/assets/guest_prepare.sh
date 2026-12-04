@@ -7818,9 +7818,14 @@ if [ "$A13_ON_A17" = 1 ]; then
     for m in "$ROOTFS"/apex/*; do
         for lnk in "$m"/lib/*.so "$m"/lib64/*.so; do
             [ -L "$lnk" ] || continue
-            case "$(readlink "$lnk")" in
-                /apex/sharedlibs/*) [ -e "$ROOTFS$(readlink "$lnk")" ] ||
-                    { echo "ERROR: Android 13 session: ${lnk#"$ROOTFS"} needs $(readlink "$lnk"), which no module provides; not starting the guest"; exit 3; } ;;
+            lt=$(readlink "$lnk")
+            case "$lt" in
+                /apex/sharedlibs/*)
+                    # Resolved in the guest's root: the links are absolute guest paths.
+                    hdt=$(readlink "$ROOTFS${lt%/*}" 2>/dev/null)
+                    case "$hdt" in /apex/*) ;; *) hdt="" ;; esac
+                    [ -n "$hdt" ] && [ -f "$ROOTFS$hdt/${lt##*/}" ] ||
+                        { echo "ERROR: Android 13 session: ${lnk#"$ROOTFS"} needs $lt, which no module provides; not starting the guest"; exit 3; } ;;
             esac
         done
     done
