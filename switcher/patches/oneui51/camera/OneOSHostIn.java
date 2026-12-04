@@ -45,6 +45,15 @@ public final class OneOSHostIn {
     static final String MAP_CAMERA_WORKER = "1:1,2:2,3:3,4:4,5:6,6:7,7:8";
 
     private static final SparseIntArray[] sMaps = new SparseIntArray[7];
+    // Host code -> the guest's argument types, for the codes One UI 9 sends with more arguments than the
+    // guest's method reads: Android 13's stubs end with Parcel.enforceNoDataAvail(), so the extra ones
+    // are cut off first (round 19e: checkOperationForDevice threw "Parcel data not fully consumed").
+    private static final android.util.SparseArray<String>[] sTypes = newTypes();
+
+    @SuppressWarnings("unchecked")
+    private static android.util.SparseArray<String>[] newTypes() {
+        return new android.util.SparseArray[7];
+    }
     private static final String[] NAMES = {"IActivityManager", "IAppOpsService", "ISensorPrivacyManager",
             "IPackageManagerNative", "ICameraServiceProxy", "IBatteryStats", "ICameraServiceWorker"};
 
@@ -64,13 +73,17 @@ public final class OneOSHostIn {
                 default: s = MAP_CAMERA_WORKER; break;
             }
             m = new SparseIntArray();
+            android.util.SparseArray<String> types = new android.util.SparseArray<>();
             if (!s.isEmpty()) {
                 for (String kv : s.split(",")) {
-                    int c = kv.indexOf(':');
-                    m.put(Integer.parseInt(kv.substring(0, c)), Integer.parseInt(kv.substring(c + 1)));
+                    String[] f = kv.split(":", 3);
+                    int h = Integer.parseInt(f[0]);
+                    m.put(h, Integer.parseInt(f[1]));
+                    if (f.length == 3) types.put(h, f[2]);
                 }
             }
             sMaps[which] = m;
+            sTypes[which] = types;
         }
         return m;
     }
@@ -157,16 +170,85 @@ public final class OneOSHostIn {
         return g > 0 ? g : -1;
     }
 
-    public static int inActivity(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(0, code); }
+    /** in(), and the call cut to the guest's arguments where One UI 9 sends more. */
+    private static int handle(int which, Binder b, int code, Parcel data, Parcel reply, int flags) {
+        if (code < 1 || code > FIRST_SYSTEM || Binder.getCallingUid() != CAMERASERVER || NESTED.get() != null) return code;
+        int g = in(which, code);
+        if (g < 0) return g;
+        String types = sTypes[which] == null ? null : sTypes[which].get(code);
+        if (types == null && which != 1) return g;
+        Parcel nd = null;
+        try {
+            if (types != null) {
+                nd = Parcel.obtain();
+                data.setDataPosition(0);
+                skipToken(data);
+                skip(data, types);
+                nd.appendFrom(data, 0, data.dataPosition());
+                nd.setDataPosition(0);
+            }
+            return which == 1 ? logged(b, code, g, nd != null ? nd : data, reply, flags) : nested(b, g, nd, reply, flags);
+        } catch (Throwable t) {
+            Log.e(TAG, NAMES[which] + " code " + code + " from One UI 9's cameraserver", t);
+            return -1;
+        } finally {
+            if (nd != null) nd.recycle();
+        }
+    }
+
+    private static int nested(Binder b, int guest, Parcel data, Parcel reply, int flags) throws Exception {
+        NESTED.set(Boolean.TRUE);
+        try {
+            return b.transact(guest, data, reply, flags) ? -2 : -1;
+        } finally {
+            NESTED.remove();
+        }
+    }
+
+    private static void skipToken(Parcel p) {
+        p.readInt();
+        p.readInt();
+        p.readInt();
+        p.readString();
+    }
+
+    /** Reads past arguments of the given JVM types. */
+    static void skip(Parcel p, String types) {
+        int i = 0;
+        while (i < types.length()) {
+            int j = i;
+            while (types.charAt(j) == '[') j++;
+            int end = types.charAt(j) == 'L' ? types.indexOf(';', j) + 1 : j + 1;
+            String t = types.substring(i, end);
+            switch (t) {
+                case "I": case "Z": case "B": case "S": case "C": p.readInt(); break;
+                case "J": p.readLong(); break;
+                case "F": p.readFloat(); break;
+                case "D": p.readDouble(); break;
+                case "Ljava/lang/String;": p.readString(); break;
+                case "[I": p.createIntArray(); break;
+                case "[J": p.createLongArray(); break;
+                case "[B": p.createByteArray(); break;
+                case "[Ljava/lang/String;": p.createStringArray(); break;
+                default:
+                    if (t.startsWith("L")) {
+                        p.readStrongBinder();   // IBinder or an interface (a13_camera_bridge.py allows no other)
+                    } else {
+                        throw new IllegalStateException("type " + t);
+                    }
+            }
+            i = end;
+        }
+    }
+
+    public static int inActivity(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(0, b, code, data, reply, flags); }
     public static int inAppOps(Binder b, int code, Parcel data, Parcel reply, int flags) {
         if (code >= 1 && code <= FIRST_SYSTEM && Binder.getCallingUid() == CAMERASERVER && NESTED.get() == null) {
             String[] e = dropEntry(code);
             if (e != null) return dropInt(b, code, e, data, reply, flags);
             // Round 19d diagnostics: every app-op answer the guest gives One UI 9's cameraserver is
             // logged (the camera was "revoked" right after checkOperationForDevice).
-            int g = in(1, code);
-            if (g < 0) return g;
-            return logged(b, code, g, data, reply, flags);
+            return handle(1, b, code, data, reply, flags);
         }
         return in(1, code);
     }
@@ -216,11 +298,11 @@ public final class OneOSHostIn {
             return "";
         }
     }
-    public static int inSensorPrivacy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(2, code); }
-    public static int inPackageNative(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(3, code); }
-    public static int inCameraProxy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(4, code); }
-    public static int inBatteryStats(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(5, code); }
-    public static int inCameraWorker(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(6, code); }
+    public static int inSensorPrivacy(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(2, b, code, data, reply, flags); }
+    public static int inPackageNative(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(3, b, code, data, reply, flags); }
+    public static int inCameraProxy(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(4, b, code, data, reply, flags); }
+    public static int inBatteryStats(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(5, b, code, data, reply, flags); }
+    public static int inCameraWorker(Binder b, int code, Parcel data, Parcel reply, int flags) { return handle(6, b, code, data, reply, flags); }
 
     /** One UI 9's AttributionSourceState (typed object body) as the guest's object. */
     private static AttributionSourceState readHostAttribution(Parcel p) {

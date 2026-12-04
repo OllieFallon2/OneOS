@@ -397,6 +397,13 @@ def reverse_map(root, iface, host, guest, changed):
                 why = "parcelable"
         if why:
             refused.append(f"{name}({hc}, {why})")
+        elif len(params(g[1])) < len(params(hs)):
+            # Android 13's stubs end with enforceNoDataAvail: OneOSHostIn cuts One UI 9's extra
+            # arguments off, reading past the guest's own by these types.
+            for t in params(g[1]):
+                if not (re.match(r"^([ZBSCIJFD]|\[[IJB]|\[?Ljava/lang/String;)$", t) or t == "Landroid/os/IBinder;" or is_interface(root, t)):
+                    die(f"{iface}.{name}: OneOSHostIn cannot read past {t}")
+            pairs.append(f"{hc}:{g[0]}:{''.join(params(g[1]))}")
         else:
             pairs.append(f"{hc}:{g[0]}")
     changed.append(f"{iface}: {len(pairs)} One UI 9 codes mapped, {len(refused)} refused")
