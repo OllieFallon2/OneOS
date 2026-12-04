@@ -162,6 +162,25 @@ else
     sed 's/^/[Pivoted Root]   /' /data/derive_classpath.log 2>/dev/null | head -5
 fi
 
+# oneos-oneui51 round 21: the guest's SDK extension levels (guest_props.sh recorded One UI 9's for the
+# return). init's derive_sdk does this on a real boot; One UI 9's levels (24) made apps use classes the
+# guest's modules do not have (the Play Store: android.net.http.HttpEngine). Before zygote, which
+# caches them in SdkExtensions. If derive_sdk fails, Android 13's launch levels (3).
+if [ -f /data/oneos_a13_on_a17 ]; then
+    if [ -x /apex/com.android.sdkext/bin/derive_sdk ] && /apex/com.android.sdkext/bin/derive_sdk > /data/derive_sdk.log 2>&1; then
+        echo "[Pivoted Root] derive_sdk: SDK extensions r=$(getprop build.version.extensions.r) s=$(getprop build.version.extensions.s) t=$(getprop build.version.extensions.t) ad_services=$(getprop build.version.extensions.ad_services)"
+    else
+        echo "[Pivoted Root] WARNING: derive_sdk failed, SDK extensions set to Android 13's launch level 3"
+        sed 's/^/[Pivoted Root]   /' /data/derive_sdk.log 2>/dev/null | head -5
+        for e in r s t ad_services; do setprop "build.version.extensions.$e" 3; done
+    fi
+    # Levels for releases after Android 13, which the guest's SdkExtensions does not know: 0.
+    for e in u v b c; do
+        [ -n "$(getprop "build.version.extensions.$e")" ] && setprop "build.version.extensions.$e" 0
+    done
+    echo "[Pivoted Root] SDK extensions now: $(getprop | grep 'build.version.extensions' | tr -d '\n')"
+fi
+
 # OneOS: every guest process, not just zygote, needs the guest class paths:
 # app_process tools (oplus_defrag's defrag_wrap, settings/cmd/am run by the
 # switch through nsenter) aborted with "Unable to find class

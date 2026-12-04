@@ -2191,6 +2191,15 @@ ro.miui.backdrop_sampling_enabled=true"
             fi && "$RP" -n "$key" dlerror,dlopen 2>/dev/null &&
                 echo "guest_props: $key=dlerror,dlopen for the session (linker diagnostics)"
         done
+        # Round 21: the SDK extension levels are One UI 9's (24 on this phone) in the shared property area,
+        # so apps took Android 13 for a system whose modules have, e.g., android.net.http.HttpEngine (S
+        # extension 7): the Play Store died on NoClassDefFoundError HttpEngine$Builder at every start.
+        # Every build.version.extensions.* is recorded here and put back at the return; guest_start.sh
+        # runs the guest's own derive_sdk, which sets them from the guest's modules.
+        for key in $(getprop | sed -n 's/^\[\(build\.version\.extensions\.[a-z_]*\)\]: .*/\1/p'); do
+            printf '%s=%s\n' "$key" "$(getprop "$key")" >> "$OVR"
+        done
+        echo "guest_props: SDK extension levels recorded (One UI: r=$(getprop build.version.extensions.r) s=$(getprop build.version.extensions.s) t=$(getprop build.version.extensions.t)); the guest's derive_sdk sets them"
         echo "guest_props: Android 13 guest: SDK $(getprop ro.build.version.sdk), One UI $(getprop ro.build.version.oneui), camera service $( [ "$(getprop config.disable_cameraservice)" = true ] && echo off || echo 'NOT off')"
     fi
     # oneui8test13: One UI 9.5's SurfaceFlinger takes the panel's base density from ro.sf.init.lcd_density
