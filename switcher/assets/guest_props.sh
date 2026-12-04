@@ -2163,6 +2163,20 @@ ro.miui.backdrop_sampling_enabled=true"
             fi && "$RP" -n "$key" none 2>/dev/null &&
                 echo "guest_props: $key=none for the session (One UI 9's adbd cannot read Android 13's app process info; One UI: ${h:-unset})"
         fi
+        # Diagnostics (round 18): ONEOS_A13_LD_DEBUG="<package> ..." makes the dynamic linker log every dlopen
+        # and dlerror of those apps (debug.ld.app.<package>), e.g. Chrome's hidden "Failed at
+        # System.loadLibrary()". Session only: each key is recorded and removed or restored at the return.
+        for pkg in ${ONEOS_A13_LD_DEBUG:-}; do
+            case "$pkg" in *[!A-Za-z0-9._]*|"") continue ;; esac
+            key=debug.ld.app.$pkg
+            h=$(getprop "$key")
+            if getprop | grep -qF "[$key]: ["; then
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            else
+                printf '%s\n' "$key" >> "$ADDED"
+            fi && "$RP" -n "$key" dlerror,dlopen 2>/dev/null &&
+                echo "guest_props: $key=dlerror,dlopen for the session (linker diagnostics)"
+        done
         echo "guest_props: Android 13 guest: SDK $(getprop ro.build.version.sdk), One UI $(getprop ro.build.version.oneui), camera service $( [ "$(getprop config.disable_cameraservice)" = true ] && echo off || echo 'NOT off')"
     fi
     # oneui8test13: One UI 9.5's SurfaceFlinger takes the panel's base density from ro.sf.init.lcd_density
