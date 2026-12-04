@@ -2099,6 +2099,42 @@ ro.miui.backdrop_sampling_enabled=true"
                 echo "!!! guest_props: could not set $key; the guest's camera stack may still call One UI 8's cameraserver"
         fi
     fi
+    # oneos-oneui51 fork, experimental (guest_prepare.sh A13_ON_A17): One UI 5.1 (Android 13, SDK 33) on a One
+    # UI 9 phone. The image's platform and Samsung versions for the session through the override list, as for
+    # One UI 9.5 on One UI 8 above: an Android 13 framework that read SDK 37 and One UI 9's SEP version would take
+    # Android 17 and One UI 9 code paths (and every app its target-SDK behaviour). Props One UI 9 has and Android
+    # 13 does not (sdk_full) are left as they are. The camera is off: framework_patched.jar refuses every
+    # ICameraService call One UI 9 numbers differently, and config.disable_cameraservice keeps the guest's
+    # camera stack from trying.
+    if [ -f "$STAGE/data/oneos_a13_on_a17" ]; then
+        for key in ro.build.version.sdk ro.build.version.release ro.build.version.release_or_codename \
+                   ro.build.version.release_or_preview_display ro.build.version.codename ro.build.version.all_codenames \
+                   ro.build.version.preview_sdk ro.build.version.min_supported_target_sdk \
+                   ro.build.version.sem ro.build.version.sep ro.build.version.oneui; do
+            g=$(sed -n "s/^$key=//p" "$ROOTFS/system/build.prop" 2>/dev/null | tail -n 1)
+            h=$(getprop "$key")
+            case "$g" in ""|*[!A-Za-z0-9._,-]*) continue ;; esac
+            [ "$g" != "$h" ] || continue
+            if getprop | grep -qF "[$key]: ["; then
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            else
+                printf '%s\n' "$key" >> "$ADDED"
+            fi && "$RP" -n "$key" "$g" 2>/dev/null &&
+                echo "guest_props: $key=$g for the session (Android 13 guest; One UI: ${h:-unset})"
+        done
+        [ "$(getprop ro.build.version.sdk)" = 33 ] ||
+            echo "!!! guest_props: the guest's SDK is $(getprop ro.build.version.sdk), not 33; the Android 13 framework will misbehave"
+        key=config.disable_cameraservice
+        h=$(getprop "$key")
+        if [ "$h" != true ]; then
+            if getprop | grep -qF "[$key]: ["; then
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            else
+                printf '%s\n' "$key" >> "$ADDED"
+            fi && "$RP" -n "$key" true 2>/dev/null
+        fi
+        echo "guest_props: Android 13 guest: SDK $(getprop ro.build.version.sdk), One UI $(getprop ro.build.version.oneui), camera service $( [ "$(getprop config.disable_cameraservice)" = true ] && echo off || echo 'NOT off')"
+    fi
     # oneui8test13: One UI 9.5's SurfaceFlinger takes the panel's base density from ro.sf.init.lcd_density
     # alone ("ro.sf.init.lcd_density must be defined as a build property"), and without it falls back to 213:
     # the S22 on One UI 8 (test11 3d35a984, e7d51e44: "init=1080x2340 213dpi", sw811dp, a tablet layout with

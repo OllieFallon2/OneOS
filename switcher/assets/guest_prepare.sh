@@ -396,6 +396,30 @@ if ! mount | grep -q "$ROOTFS/dev "; then
     $BB mount --make-rprivate "$ROOTFS/dev"
 fi
 
+# oneos-oneui51 fork, experimental: One UI 5.1 (Android 13, SDK 33) on a One UI 9 phone (SDK 37), only with
+# ONEOS_A13_ON_A17=1 and a set built for it (scripts/make-overlays.sh with A13=1; docs/oneui51-image.md).
+# Such a guest runs entirely on its own modules (every APEX of the image, a13_apex.txt; One UI's only for the
+# vendor's), its own linker configuration (made in the guest's view, below) and the binder ABI bridge
+# (framework_patched.jar and libbinder_patched.so: One UI 9's servicemanager numbering, every other call One
+# UI numbers differently refused before it is sent). Without each of these it does not start.
+A13_ON_A17=0
+if [ "$(sed -n 's/^ro.build.version.sdk=//p' "$ROOTFS/system/build.prop" 2>/dev/null | tail -n 1)" = 33 ]; then
+    [ "${ONEOS_A13_ON_A17:-0}" = 1 ] || { echo "ERROR: an Android 13 image runs only as the experimental A13-on-A17 session (ONEOS_A13_ON_A17=1); not starting the guest"; exit 3; }
+    [ "$(getprop ro.build.version.sdk)" = 37 ] || { echo "ERROR: the Android 13 set is built for a One UI 9 (SDK 37) phone, this one is SDK $(getprop ro.build.version.sdk); not starting the guest"; exit 3; }
+    for need in framework_patched.jar libbinder_patched.so vold_patched service.incremental_patched.so; do
+        awk -v n="$need" '$2 == n { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null && [ -f "$STAGE/$need" ] ||
+            { echo "ERROR: Android 13 session: $need is not staged or not in guards.txt (the binder ABI bridge or the guest vold); not starting the guest"; exit 3; }
+    done
+    [ -s "$STAGE/a13_apex.txt" ] || { echo "ERROR: Android 13 session: no a13_apex.txt (the image's own modules); not starting the guest"; exit 3; }
+    A13_BUILD=$(sed -n 's/^# host build: \([A-Z0-9]*\) .*/\1/p' "$STAGE/guards.txt" | head -n 1)
+    [ -n "$A13_BUILD" ] && [ "$(getprop ro.build.version.incremental)" = "$A13_BUILD" ] ||
+        { echo "ERROR: Android 13 session: the set's binder tables are One UI build ${A13_BUILD:-unknown}'s, this phone runs $(getprop ro.build.version.incremental); not starting the guest"; exit 3; }
+    A13_ON_A17=1
+    mkdir -p "$STAGE/data" && : > "$STAGE/data/oneos_a13_on_a17"
+    echo "Experimental One UI 5.1 (Android 13) on One UI 9 ($A13_BUILD): the image's own modules, its own linker configuration, binder ABI bridge"
+else
+    rm -f "$STAGE/data/oneos_a13_on_a17"
+fi
 # OneOS: each bind is made rslave right after it is created, like /dev and /sys
 # above. These are peers of the host's shared /mnt, /linkerconfig, /vendor, ...
 # mounts; the final --make-rprivate "$ROOTFS" is reached only on the success
@@ -403,7 +427,13 @@ fi
 # left them shared, and return_to_oneui.sh's umount -l then propagated to the
 # host's own /mnt/vendor/efs, /vendor etc. (One UI lost its wifi APEX contents,
 # system_server boot loop).
-if mount | grep -q "$ROOTFS/linkerconfig " || $BB mount --rbind /linkerconfig "$ROOTFS/linkerconfig"; then
+if [ "$A13_ON_A17" = 1 ]; then
+    # Android 13 guest: One UI 9's ld.config.txt names One UI's modules; the guest's own is made in section 9
+    # (the image's linkerconfig, run in the guest's view once its /apex is complete) on a tmpfs of its own.
+    if ! mount | grep -q "$ROOTFS/linkerconfig "; then
+        $BB mount -t tmpfs -o mode=0755 tmpfs "$ROOTFS/linkerconfig" && $BB mount --make-private "$ROOTFS/linkerconfig" 2>/dev/null
+    fi
+elif mount | grep -q "$ROOTFS/linkerconfig " || $BB mount --rbind /linkerconfig "$ROOTFS/linkerconfig"; then
     $BB mount --make-rslave "$ROOTFS/linkerconfig" 2>/dev/null || true
 fi
 for vb in vendor odm vendor_dlkm; do
@@ -4463,6 +4493,20 @@ if [ -f "$STAGE/telephony-common_patched.jar" ] && [ -f "$ROOTFS/system/framewor
     $BB mount --bind "$STAGE/telephony-common_patched.jar" "$ROOTFS/system/framework/telephony-common.jar"
     echo "Bound telephony-common_patched.jar -> $ROOTFS/system/framework/telephony-common.jar"
 fi
+# Android 13 guest: its native libbinder with One UI 9's servicemanager codes (patches/guest_servicemanager_native.py).
+# Without it every native guest process would send Android 13's codes to One UI 9's servicemanager, whose code 3 is
+# checkService where Android 13's is addService. guards.txt lists both, checked above.
+if [ "$A13_ON_A17" = 1 ]; then
+    for pair in libbinder_patched.so:lib64 libbinder32_patched.so:lib; do
+        f=${pair%%:*}; d=${pair#*:}
+        [ -f "$ROOTFS/system/$d/libbinder.so" ] || continue
+        [ -f "$STAGE/$f" ] || { echo "ERROR: Android 13 session: $f is not staged but the image has /system/$d/libbinder.so; not starting the guest"; exit 3; }
+        $BB umount -l "$ROOTFS/system/$d/libbinder.so" 2>/dev/null || true
+        $BB mount --bind "$STAGE/$f" "$ROOTFS/system/$d/libbinder.so" ||
+            { echo "ERROR: Android 13 session: could not bind $f; not starting the guest"; exit 3; }
+        echo "Bound $f -> $ROOTFS/system/$d/libbinder.so (One UI 9's servicemanager codes)"
+    done
+fi
 # libcamera_client_patched.so, libcameracompatbilityinfo_patched.so: the guest's
 # native camera client (legacy camera API, NDK camera2) with One UI's codes
 # (patches/pixel_camera_native.py); guards.txt lists them, checked above.
@@ -7610,6 +7654,8 @@ rm -f "$STAGE/payload_loops"
 mount_payload() {
     NAME="$1"
     TARGET="$2"
+    # Android 13 session: only the image's own modules from a13_apex.txt (a13.<module>_payload.img).
+    case "$A13_ON_A17:$NAME" in 1:a13.*) ;; 1:*) return 0 ;; esac
     IMG="$STAGE/${NAME}_payload.img"
     DEST="$ROOTFS/apex/$TARGET"
     # OneOS: from the app, only the payloads it staged and files.sha256 lists.
@@ -7691,6 +7737,22 @@ mount_payload() {
     done
 }
 
+# Android 13 session: every module of the image (a13_apex.txt from make-overlays.sh), each on /apex/<module>;
+# a module that does not mount stops the session (no One UI 9 module takes its place).
+if [ "$A13_ON_A17" = 1 ]; then
+    A13N=0
+    while read -r A13M A13V A13P A13S; do
+        [ -n "$A13M" ] || continue
+        case "$A13M" in *[!A-Za-z0-9._]*) echo "ERROR: Android 13 session: a13_apex.txt names '$A13M'; not starting the guest"; exit 3 ;; esac
+        [ "$A13P" = "a13.${A13M}_payload.img" ] && [ -f "$STAGE/$A13P" ] ||
+            { echo "ERROR: Android 13 session: $A13P is not staged; not starting the guest"; exit 3; }
+        mount_payload "a13.$A13M" "$A13M"
+        grep -q "^$A13M /dev/block/loop" "$STAGE/payload_loops" 2>/dev/null ||
+            { echo "ERROR: Android 13 session: $A13M did not mount; not starting the guest"; exit 3; }
+        A13N=$((A13N + 1))
+    done < "$STAGE/a13_apex.txt"
+    echo "Android 13 session: $A13N modules of the image mounted on the guest's /apex"
+fi
 mount_payload "art" "com.android.art"
 mount_payload "i18n" "com.android.i18n"
 mount_payload "runtime" "com.android.runtime"
@@ -7774,7 +7836,11 @@ fi
 # wrapper, "child process timed out after 570000ms", then the boot timeout).
 # The guest's artd is the same binary there, run inside the guest.
 rm -f "$STAGE/data/oneos_guest_artd"
-if [ "${ONEOS_GUEST_ARTD:-1}" = 1 ] && [ -x "$ROOTFS/apex/com.android.art/bin/artd" ] &&
+# Android 13 session: no guest artd. Android 13's package manager compiles through installd (which the guard
+# set refuses: One UI 9 numbers its dexopt differently), never artd, so one would only take One UI's "artd" name.
+if [ "$A13_ON_A17" = 1 ]; then
+    echo "artd: none (Android 13 session: Android 13 does not use artd; apps run from the guest's boot image and JIT)"
+elif [ "${ONEOS_GUEST_ARTD:-1}" = 1 ] && [ -x "$ROOTFS/apex/com.android.art/bin/artd" ] &&
         grep -q '^com.android.art /dev/block/loop' "$STAGE/payload_loops" 2>/dev/null; then
     touch "$STAGE/data/oneos_guest_artd"
     if cmp -s /apex/com.android.art/apex_manifest.pb "$ROOTFS/apex/com.android.art/apex_manifest.pb"; then
@@ -7844,7 +7910,11 @@ fi
 # images are cached, present the HOST's /system/apex to the container so the
 # preinstalled paths reported by host apexd all resolve (see the note above
 # about /system_ext/apex).
-if [ -d /system/apex ]; then
+if [ -d /system/apex ] && [ "$A13_ON_A17" = 1 ]; then
+    # Android 13 session: its package manager lists the guest's own /apex (guest_apex_flattened_a13.py) and
+    # never parses the paths One UI's apexd reports, so the image keeps its own /system/apex.
+    echo "Host APEX files: not bound (Android 13 session: the image's own /system/apex)"
+elif [ -d /system/apex ]; then
     mkdir -p "$ROOTFS/system/apex"
     # Bound already only if the folder at that path IS One UI's. A mount there is not enough:
     # guest root's copy of the system top level (kernels without overlayfs: the S22 series,
@@ -7873,12 +7943,27 @@ APEX_DIRS=""
 # gets the phone's. Every other image keeps them out, as before.
 GUEST_ONEUI=0
 grep -q '^ro.build.version.oneui=' "$ROOTFS/system/build.prop" 2>/dev/null && GUEST_ONEUI=1
+# Android 13 session: of One UI's modules only the vendor's and odm's (their HALs and libraries are the
+# Android 13 vendor's own); a system module of One UI 9 would put Android 17 code on the guest's class or
+# library paths. Read from One UI's apex-info-list.xml (preinstalledModulePath).
+A13_VENDOR_APEX=" "
+if [ "$A13_ON_A17" = 1 ]; then
+    A13_VENDOR_APEX=" $(awk 'BEGIN { RS = "<" } /^apex-info[[:space:]]/ && /isActive="true"/ {
+            m = $0; sub(/.*moduleName="/, "", m); sub(/".*/, "", m)
+            p = $0; sub(/.*preinstalledModulePath="/, "", p); sub(/".*/, "", p)
+            if (p ~ /^\/(vendor|odm)\//) print m }' /apex/apex-info-list.xml 2>/dev/null | tr '\n' ' ') "
+    echo "Android 13 session: One UI's vendor modules for the guest:$A13_VENDOR_APEX"
+fi
 for a in /apex/*; do
     [ -d "$a" ] || continue
     base=${a##*/}
+    if [ "$A13_ON_A17" = 1 ]; then
+        case "$A13_VENDOR_APEX" in *" ${base%%@*} "*) ;; *) continue ;; esac
+        case "$base" in *@*) continue ;; esac
+    fi
     case "$base" in
         *samsung*)
-       [ "$GUEST_ONEUI" = 1 ] || continue
+       [ "$GUEST_ONEUI" = 1 ] || [ "$A13_ON_A17" = 1 ] || continue
        ;;
     esac
     case "$APEX_MOUNTED" in
@@ -7908,6 +7993,47 @@ if [ -f "$STAGE/payload_loops" ]; then
             $BB mount -t "${FSTYPE:-ext4}" -o ro "$LOOP" "$vdir" && echo "Guest payload $TARGET on $LOOP -> $vdir"
         done
     done < "$STAGE/payload_loops"
+fi
+# Android 13 session: the guest's own apex-info-list.xml (the image's modules as factory modules from their
+# /system/apex files, One UI's vendor modules as One UI lists them), in the attributes Android 13's parser
+# knows, then the guest's own linker configuration: the image's linkerconfig (static, from the image's
+# runtime module) run in the guest's view (chroot into the rootfs) writes /linkerconfig for exactly this
+# /apex. One UI's ld.config.txt names One UI 9's modules and namespaces, not these.
+if [ "$A13_ON_A17" = 1 ]; then
+    AIL="$ROOTFS/apex/apex-info-list.xml"
+    {
+        echo '<?xml version="1.0" encoding="utf-8"?>'
+        echo '<apex-info-list>'
+        while read -r A13M A13V A13P A13S; do
+            [ -n "$A13M" ] || continue
+            printf '    <apex-info moduleName="%s" modulePath="/system/apex/%s" preinstalledModulePath="/system/apex/%s" versionCode="%s" versionName="" isFactory="true" isActive="true" lastUpdateMillis="0" provideSharedApexLibs="false"></apex-info>\n' \
+                "$A13M" "$A13S" "$A13S" "$A13V"
+        done < "$STAGE/a13_apex.txt"
+        awk -v want="$A13_VENDOR_APEX" 'BEGIN { RS = "<" }
+            /^apex-info[[:space:]]/ && /isActive="true"/ {
+                m = $0; sub(/.*moduleName="/, "", m); sub(/".*/, "", m)
+                if (index(want, " " m " ") == 0) next
+                p = $0; sub(/.*modulePath="/, "", p); sub(/".*/, "", p)
+                q = $0; sub(/.*preinstalledModulePath="/, "", q); sub(/".*/, "", q)
+                v = $0; sub(/.*versionCode="/, "", v); sub(/".*/, "", v)
+                f = ($0 ~ /isFactory="true"/) ? "true" : "false"
+                printf "    <apex-info moduleName=\"%s\" modulePath=\"%s\" preinstalledModulePath=\"%s\" versionCode=\"%s\" versionName=\"\" isFactory=\"%s\" isActive=\"true\" lastUpdateMillis=\"0\" provideSharedApexLibs=\"false\"></apex-info>\n", m, p, q, v, f
+            }' /apex/apex-info-list.xml 2>/dev/null
+        echo '</apex-info-list>'
+    } > "$AIL.oneos" && mv -f "$AIL.oneos" "$AIL" && chmod 644 "$AIL" ||
+        { echo "ERROR: Android 13 session: could not write the guest's apex-info-list.xml; not starting the guest"; exit 3; }
+    echo "Guest apex-info-list: $(grep -c '<apex-info ' "$AIL") modules (the image's $(grep -c . "$STAGE/a13_apex.txt"), One UI's vendor modules the rest)"
+    LCB=/apex/com.android.runtime/bin/linkerconfig
+    [ -x "$ROOTFS$LCB" ] || { echo "ERROR: Android 13 session: no $LCB in the image's runtime module; not starting the guest"; exit 3; }
+    mount | grep -q "$ROOTFS/linkerconfig type tmpfs" ||
+        { echo "ERROR: Android 13 session: the guest's /linkerconfig is not its own tmpfs; not starting the guest"; exit 3; }
+    if $BB chroot "$ROOTFS" "$LCB" --target /linkerconfig > "$STAGE/linkerconfig.log" 2>&1 &&
+       [ -s "$ROOTFS/linkerconfig/ld.config.txt" ]; then
+        echo "Guest linker configuration: the image's linkerconfig, $(ls "$ROOTFS/linkerconfig" | wc -l) entries in /linkerconfig"
+    else
+        echo "ERROR: Android 13 session: the image's linkerconfig failed ($(tail -n 3 "$STAGE/linkerconfig.log" 2>/dev/null | tr '\n' ' ')); not starting the guest"
+        exit 3
+    fi
 fi
 
 # Experimental One UI 9.5 on One UI 8 (A17_ON_A16): the image's connectivity_native over One UI's in the guest's view
@@ -8019,6 +8145,29 @@ fi
 # 4-byte key, 1-byte value, 1 entry, as One UI 9 pins it; zero = L4S off) for the session;
 # return_to_oneui.sh removes the one made here. Pinned whether or not this module asks for it: an unused map
 # does nothing.
+# Android 13 session: its connectivity module (Tiramisu train) opens two maps One UI 9 pins under other
+# names or not at all: netd_shared/map_netd_uid_permission_map (One UI 9 has the chunked
+# map_netd_uid_permission_chunk_map) and net_shared/map_block_blocked_ports_map (One UI 9:
+# netd_shared/map_netd_blocked_ports_map). Without them its BpfNetMaps cannot open its maps. Empty ones of
+# the sizes Android 13 checks (key and value) for the session: an array of 65536 one-byte permissions per
+# uid, and Android 13's 1024 blocked-port words. One UI's own maps are not touched, and nothing of One UI's
+# reads these (its programs use theirs); return_to_oneui.sh removes them (bpf_a13.created).
+rm -f "$STAGE/bpf_a13.created"
+if [ "$A13_ON_A17" = 1 ]; then
+    for spec in /sys/fs/bpf/netd_shared/map_netd_uid_permission_map:4:1:65536 /sys/fs/bpf/net_shared/map_block_blocked_ports_map:4:8:1024; do
+        BM=${spec%%:*}; BS=${spec#*:}
+        if [ -e "$BM" ]; then
+            echo "Android 13 BPF map ${BM##*/}: One UI pinned one; left alone"
+        elif [ ! -d "${BM%/*}" ] || [ ! -x "$STAGE/oneos_bpf_ringbuf" ]; then
+            echo "!!! Android 13 BPF map ${BM##*/}: no ${BM%/*} or no oneos_bpf_ringbuf; the guest's connectivity service may fail"
+        elif "$STAGE/oneos_bpf_ringbuf" array-create "$BM" $(echo "$BS" | tr ':' ' ') && [ -e "$BM" ]; then
+            echo "$BM" >> "$STAGE/bpf_a13.created"
+            echo "Android 13 BPF map ${BM##*/}: an empty one pinned for the session"
+        else
+            echo "!!! Android 13 BPF map ${BM##*/}: could not pin it; the guest's connectivity service may fail"
+        fi
+    done
+fi
 rm -f "$STAGE/bpf_l4s.created"
 if [ "$A17_ON_A16" = 1 ]; then
     L4S=/sys/fs/bpf/netd_shared/map_netd_l4s_accecn_enabled_map

@@ -296,6 +296,23 @@ BUILDS = [
         "service.incremental.so": "518bbff8bc26c46fefbe82ef1884804ca8d74e03ef379a19829037b8841b3099",
         "crashrecovery-aosp.capex": "cbc4c43512e71b213aaa37538988445c867fa811beaa4cbf313f020e5e049e76",
     }, [("vold", 0xe1af, NAME), ("vold", 0x6262c, TRY_START), ("service.incremental.so", 0x64540, NAME)]),
+    # One UI 5.1 S911BXXS3AWIF (Android 13, oneos-oneui51 fork; docs/oneui51-image.md). The binary's only
+    # "\0vold\0" (0x1e77d) has 81 references: log tags, and Samsung's Process::getProcessIdx, which finds vold
+    # itself by strstr(cmdline, "vold") (0x65a30) and must keep doing so. So the string is not renamed: only
+    # BinderService<VoldNativeService>::publish (adrp 0x679e8 + add 0x679f0, String16(const char*) at
+    # 0x679f8) is pointed at a "gvld" of its own, the last four bytes of the log-only "!@BOOT: vold
+    # unlockUserKey FAILED" (0x21df2, one reference, __android_log_buf_print, no format arguments; it now
+    # logs "...FAgvld"). Android 13's vold has no VendorVoldNativeService (no android.system.vold.IVold).
+    # service.incremental.so's only "\0vold\0" (0x58a1d) has two references, both the IncrementalService
+    # lookups (String16 at 0x952e0, String16(s, 4) at 0x977fc). RescueParty is in services.jar on Android 13
+    # (guest_own_vold.py drops its rebootPromptAndWipeUserData): no crashrecovery APEX to pin.
+    ("One UI 5.1 S911BXXS3AWIF (Android 13)", {
+        "vold": "1f31dd7379b17fa11b9e9c77fbb7aff59486d0f633f4e903740762a440507773",
+        "service.incremental.so": "68eb08c1c2f027342ff89f75da96c076d0844f6305a7ac91c61983e9f2eb7976",
+    }, [("vold", 0x21e0f, (b"ILED\0", b"gvld\0")),
+        ("vold", 0x679e8, (bytes.fromhex("a1fdfff0"), bytes.fromhex("c1fdffd0"))),
+        ("vold", 0x679f0, (bytes.fromhex("21f41d91"), bytes.fromhex("213c3891"))),
+        ("service.incremental.so", 0x58a1c, NAME)]),
 ]
 def read(name):
     p = os.path.join(work, name)
@@ -325,14 +342,31 @@ if [ -f "$OUT/vold_patched" ]; then
     VOLD_GVLD=1
 fi
 
+# oneos-oneui51 fork: an Android 13 image (One UI 5.1, SDK 33) on a One UI 9 phone takes the Android 13
+# forms of the guards below (A13=1; docs/oneui51-image.md). Its binder clients also need the One UI 9
+# numbering of servicemanager and a guard for every other interface One UI renumbered (framework.jar and
+# libbinder.so, below).
+IMAGE_SDK=$("$DEBUGFS" -R "cat /system/build.prop" "$IMG" 2>/dev/null | sed -n 's/^ro.build.version.sdk=//p' | head -n 1)
+A13=0
+[ "$IMAGE_SDK" = 33 ] && A13=1 && echo "Android 13 image (SDK 33): Android 13 guards, binder ABI bridge for a One UI 9 host"
+
 # services.jar: LocalDisplayAdapter falls back to the active mode when
 # SurfaceFlinger has no desired mode specs (see patches/display_mode_specs.py).
 "$DEBUGFS" -R "dump /system/framework/services.jar $WORK/services.jar" "$IMG" 2>/dev/null
 java -jar "$APKTOOL" d -q -f -r -o "$WORK/services" "$WORK/services.jar"
+DISPLAY_DIR=""
+if [ "$A13" = 1 ]; then
+    # Android 13's LocalDisplayAdapter has no "desired mode specs" path (the guest's own Android 13
+    # SurfaceFlinger answers it); nothing to patch.
+    grep -rlq "Desired display mode specs from SurfaceFlinger are null" "$WORK/services" &&
+        { echo "an Android 13 services.jar with Android 15's display mode specs path: unexpected build" >&2; exit 1; }
+    echo "display mode specs: not in Android 13, left alone"
+else
 SMALI=$(grep -rl "Desired display mode specs from SurfaceFlinger are null" "$WORK/services" | head -1)
 [ -n "$SMALI" ] || { echo "LocalDisplayAdapter not found in services.jar" >&2; exit 1; }
 python3 -I "$ROOT/switcher/patches/display_mode_specs.py" "$SMALI"
 DISPLAY_DIR="$(basename "$(dirname "$(dirname "$(dirname "$(dirname "$(dirname "$SMALI")")")")")")"
+fi
 # And never let the guest send user-key calls to the host's vold
 # (patches/guest_no_vold_keys.py).
 KEY_DIRS=$(python3 -I "$ROOT/switcher/patches/guest_no_vold_keys.py" "$WORK/services")
@@ -349,9 +383,9 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_storage_guards.py
 # for SDK 37 images, One UI 8.5 (Android 16, host_installd_a16.txt from the A07/A17/A15
 # probes; One UI 8.0's differs only in slot 33, createOatDir, which the proxy blocks
 # under 8.5's table, and lacks Samsung's 74-78) for SDK 36 ones.
-IMAGE_SDK=$("$DEBUGFS" -R "cat /system/build.prop" "$IMG" 2>/dev/null | sed -n 's/^ro.build.version.sdk=//p' | head -n 1)
+# An Android 13 image runs on a One UI 9 phone (this fork): One UI 9's table, codes read at runtime.
 case "$IMAGE_SDK" in
-    37) HOST_INSTALLD="$ROOT/switcher/patches/host_installd.txt" ;;
+    37|33) HOST_INSTALLD="$ROOT/switcher/patches/host_installd.txt" ;;
     36) HOST_INSTALLD="$ROOT/switcher/patches/host_installd_a16.txt" ;;
     *) echo "image SDK ${IMAGE_SDK:-unknown}: no host installd table for it" >&2; exit 1 ;;
 esac
@@ -373,7 +407,11 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_oemnetd_abi.py" "
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_sysrq_crash.py" "$WORK/services")"
 # The guest never touches the phone's weaver slots, where One UI's lock
 # protectors live (patches/guest_no_weaver.py).
-KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_weaver.py" "$WORK/services")"
+if [ "$A13" = 1 ]; then
+    KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_weaver_a13.py" "$WORK/services")"
+else
+    KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_weaver.py" "$WORK/services")"
+fi
 # Nor removes templates from the phone's fingerprint and face sensors, where
 # One UI's enrolments live (patches/guest_no_biometric_cleanup.py).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_biometric_cleanup.py" "$WORK/services")"
@@ -387,7 +425,12 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_biometric_clea
 # 0.5.00: with One UI's FRP active a guest PDB write fails as an I/O error instead of
 # killing system_server's main thread (A34 ColorOS 17, 0514e9ea; guest_pdb_frp_writes_fail.py).
 # A synthetic password Keystore refuses does not stop the guest (S26 Ultra LineageOS b5edb256; guest_sp_migration_tolerant.py).
-for g in guest_no_gatekeeper guest_pdb_readonly guest_pdb_frp_writes_fail guest_sp_migration_tolerant guest_pdb_init_survives guest_no_apex_installs guest_app_id_offset guest_ksu_manager_appid guest_no_new_users; do
+# Android 13: the persistent data block service gets /dev/null for its block (guest_pdb_devnull_a13.py)
+# in place of Android 15+'s three PDB guards, whose anchors it does not have.
+GUARDS="guest_no_gatekeeper guest_pdb_readonly guest_pdb_frp_writes_fail guest_sp_migration_tolerant guest_pdb_init_survives guest_no_apex_installs guest_app_id_offset guest_ksu_manager_appid guest_no_new_users"
+# And its package manager lists the guest's own /apex instead of asking One UI's apexd (guest_apex_flattened_a13.py).
+[ "$A13" = 1 ] && GUARDS="guest_no_gatekeeper guest_pdb_devnull_a13 guest_sp_migration_tolerant guest_no_apex_installs guest_apex_flattened_a13 guest_app_id_offset guest_ksu_manager_appid guest_no_new_users"
+for g in $GUARDS; do
     NEW=$(python3 -I "$ROOT/switcher/patches/$g.py" "$WORK/services")
     KEY_DIRS="$KEY_DIRS $NEW"
 done
@@ -456,7 +499,11 @@ echo "Window blur: not turned off by heat (BlurController.updateBlurEnabled)"
 # (patches/qti_builtin_display_public.py; nothing in images without them).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/qti_builtin_display_public.py" "$WORK/services")"
 # One UI images (set oneui95 r3): Privacy Display binder calls safe without a controller (CoreRune flags off).
-if "$DEBUGFS" -R "cat /system/build.prop" "$IMG" 2>/dev/null | grep -q '^ro.build.version.oneui='; then
+if [ "$A13" = 1 ]; then
+    # One UI 5.1 has neither Privacy Display nor the ignore_mac_permissions_package flag. Its VaultKeeper
+    # would reach One UI's own vault HAL: off unconditionally (patches/guest_vaultkeeper_off_a13.py).
+    KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_vaultkeeper_off_a13.py" "$WORK/services")" || exit 1
+elif "$DEBUGFS" -R "cat /system/build.prop" "$IMG" 2>/dev/null | grep -q '^ro.build.version.oneui='; then
     KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/oneui_privacy_display_null_safe.py" "$WORK/services")" || exit 1
     KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/oneui_privacy_display_controller_always.py" "$WORK/services")" || exit 1
     # Set r6: VaultKeeperService unsupported when no ISehVaultKeeper HAL is registered (S23 family:
@@ -677,6 +724,33 @@ rm -f "$OUT/oneui_floating_add.txt"
     echo "oneui_floating_add.txt: $(grep -c '^SEC_FLOATING_FEATURE_' "$OUT/oneui_floating_add.txt") software features of One UI 9.5"
 # Its native listener's switch is a jump table: renumber the native Bp calls, leave the listener.
 [ -n "$IMAGE_ONEUI" ] && export ONEOS_CAMERA_NATIVE_SKIP_BN=1
+# Android 13 image on a One UI 9 phone (oneos-oneui51 fork): the binder ABI bridge.
+# - framework.jar: every guest proxy of an interface served by a One UI daemon the guest shares
+#   throws before transact() when One UI numbers or types that method differently
+#   (patches/guest_host_aidl_guard.py), and the Java IServiceManager speaks One UI 9's numbering
+#   (patches/guest_servicemanager_codes.py). No camera bridge: the guest's camera stays off
+#   (ICameraService is guarded like the rest).
+# - libbinder.so (lib64 and lib): BpServiceManager with One UI 9's codes
+#   (patches/guest_servicemanager_native.py) as libbinder_patched.so and libbinder32_patched.so.
+rm -f "$OUT/libbinder_patched.so" "$OUT/libbinder32_patched.so"
+if [ "$A13" = 1 ]; then
+    export ONEOS_NO_CAMERA_ABI=1 ONEOS_NO_CAMERA_NATIVE=1
+    "$DEBUGFS" -R "dump /system/framework/framework.jar $WORK/framework-a13.jar" "$IMG" 2>/dev/null
+    APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13.jar" "$ROOT/switcher/patches/guest_host_aidl_guard.py" "$WORK/framework-a13-guard.jar"
+    APKTOOL="$APKTOOL" "$ROOT/scripts/patch-built-jar.sh" "$WORK/framework-a13-guard.jar" "$ROOT/switcher/patches/guest_servicemanager_codes.py" "$OUT/framework_patched.jar"
+    rm -f "$WORK/framework-a13.jar" "$WORK/framework-a13-guard.jar"
+    "$DEBUGFS" -R "dump /system/lib64/libbinder.so $WORK/libbinder64.so" "$IMG" 2>/dev/null
+    "$DEBUGFS" -R "dump /system/lib/libbinder.so $WORK/libbinder32.so" "$IMG" 2>/dev/null
+    [ "$(python3 -I "$ROOT/switcher/patches/guest_servicemanager_native.py" "$WORK/libbinder64.so" "$OUT/libbinder_patched.so")" = changed ] ||
+        { echo "libbinder.so (lib64): servicemanager codes not translated" >&2; exit 1; }
+    if [ -s "$WORK/libbinder32.so" ]; then
+        [ "$(python3 -I "$ROOT/switcher/patches/guest_servicemanager_native.py" "$WORK/libbinder32.so" "$OUT/libbinder32_patched.so")" = changed ] ||
+            { echo "libbinder.so (lib): servicemanager codes not translated" >&2; exit 1; }
+    fi
+    chmod 644 "$OUT"/libbinder*_patched.so
+    rm -f "$WORK/libbinder64.so" "$WORK/libbinder32.so"
+    echo "binder ABI bridge: framework_patched.jar, libbinder_patched.so$([ -f "$OUT/libbinder32_patched.so" ] && echo ", libbinder32_patched.so")"
+fi
 if [ "${ONEOS_NO_CAMERA_ABI:-0}" = 1 ]; then
     echo "camera bridge: left out (ONEOS_NO_CAMERA_ABI=1)"
     rm -f "$WORK/framework-cam.jar"
@@ -754,7 +828,14 @@ python3 -I "$ROOT/scripts/check-dex.py" $JARS
             $([ -f libcamera_client_patched.so ] && echo libcamera_client_patched.so) \
             $([ -f libcameracompatbilityinfo_patched.so ] && echo libcameracompatbilityinfo_patched.so))
     else
+        if [ "$A13" = 1 ]; then
+            echo "# Android 13 image (oneos-oneui51 fork): the Android 13 guards (guest_no_weaver_a13, guest_pdb_devnull_a13, guest_vaultkeeper_off_a13), KnoxGuard not started"
+            echo "# framework_patched.jar: binder calls One UI numbers differently throw before transact (patches/guest_host_aidl_guard.py); IServiceManager with One UI 9's codes (patches/guest_servicemanager_codes.py)"
+            echo "# libbinder_patched.so, libbinder32_patched.so: BpServiceManager with One UI 9's codes (patches/guest_servicemanager_native.py)"
+            echo "# host build: S911BXXUAGZIF (switcher/patches/oneui51/host_aidl_S911BXXUAGZIF.tab)"
+        else
         [ -f "$OUT/framework_patched.jar" ] && echo "# framework_patched.jar: the image's framework.jar with One UI's camera transaction codes (patches/pixel_camera_abi.py)"
+        fi
         [ -f "$OUT/telephony-common_patched.jar" ] && echo "# telephony-common_patched.jar: the SMS service centre as an international number (patches/guest_smsc_international.py); SEND_SMS error 66 (sent, no result payload) counted as sent (patches/guest_sms_invalid_response.py)"
         [ -f "$OUT/libcamera_client_patched.so" ] && echo "# libcamera_client_patched.so, libcameracompatbilityinfo_patched.so: the native camera client with One UI's codes (patches/pixel_camera_native.py)"
         [ -f "$OUT/vivo-services_patched.jar" ] && echo "# vivo: vivo-services_patched.jar (patches/vivo_guards.py: no IOemNetd to One UI's netd, vivo-only HAL extensions; and the storage guards)"
@@ -767,7 +848,9 @@ python3 -I "$ROOT/scripts/check-dex.py" $JARS
             $([ -f framework_patched.jar ] && echo framework_patched.jar) \
             $([ -f telephony-common_patched.jar ] && echo telephony-common_patched.jar) \
             $([ -f libcamera_client_patched.so ] && echo libcamera_client_patched.so) \
-            $([ -f libcameracompatbilityinfo_patched.so ] && echo libcameracompatbilityinfo_patched.so))
+            $([ -f libcameracompatbilityinfo_patched.so ] && echo libcameracompatbilityinfo_patched.so) \
+            $([ -f libbinder_patched.so ] && echo libbinder_patched.so) \
+            $([ -f libbinder32_patched.so ] && echo libbinder32_patched.so))
     fi
 } > "$OUT/guards.txt"
 
@@ -1227,9 +1310,27 @@ if ! in_image /system/framework/framework-telecom.jar; then
     EXTRA="$EXTRA telephonycore conscrypt profiling"
     echo "no platform framework-telecom.jar: also the image's $EXTRA"
 fi
+# Android 13 image (oneos-oneui51 fork): every module of the image, under its own module name
+# (scripts/a13-apex-payloads.py: a13.<module>_payload.img and a13_apex.txt), for guest_prepare.sh's
+# A13_ON_A17 path; the per-module payloads below are not made for it. Not the CTS shim (nothing to run)
+# nor adbd (One UI's adbd keeps serving the phone).
+rm -f "$OUT"/a13.*_payload.img "$OUT/a13_apex.txt"
+A13_PAYLOAD_NAMES=""
+if [ "$A13" = 1 ]; then
+    mkdir -p "$WORK/a13apex"
+    for f in $("$DEBUGFS" -R "ls -p /system/apex" "$IMG" 2>/dev/null | awk -F/ '$6 ~ /\.(apex|capex)$/ { print $6 }'); do
+        case "$f" in *cts.shim*|*adbd*) continue ;; esac
+        "$DEBUGFS" -R "dump /system/apex/$f $WORK/a13apex/$f" "$IMG" 2>/dev/null
+        [ -s "$WORK/a13apex/$f" ] || { echo "/system/apex/$f: not read from the image" >&2; exit 1; }
+    done
+    python3 -I "$ROOT/scripts/a13-apex-payloads.py" "$OUT" "$WORK"/a13apex/*
+    rm -rf "$WORK/a13apex"
+    A13_PAYLOAD_NAMES="skip"
+fi
 for name in art i18n runtime sdkext nfcservices tethering crashrecovery cellbroadcast \
             extservices permission wifi appsearch mediaprovider adservices rkpd \
             healthfitness ondevicepersonalization configinfrastructure bt $EXTRA; do
+    if [ -n "$A13_PAYLOAD_NAMES" ]; then rm -f "$OUT/${name}_payload.img"; continue; fi
     rm -f "$WORK/m.apex" "$WORK/m.capex"
     for f in com.android.$name.apex com.android.$name.capex com.google.android.$name.apex \
              com.google.android.${name}_compressed.apex com.google.android.${name}_tplus_compressed.apex; do

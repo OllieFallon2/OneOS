@@ -789,6 +789,16 @@ if [ -f "$S/bpf_l4s.created" ]; then
     esac
     rm -f "$S/bpf_l4s.created"
 fi
+# oneos-oneui51 fork: the empty Android 13 maps guest_prepare.sh pinned (only those two names).
+if [ -f "$S/bpf_a13.created" ]; then
+    while read -r BM; do
+        case "$BM" in
+            /sys/fs/bpf/netd_shared/map_netd_uid_permission_map|/sys/fs/bpf/net_shared/map_block_blocked_ports_map)
+                "$S/oneos_bpf_ringbuf" remove "$BM" >>"$IPLOG" 2>&1 || rm -f "$BM" ;;
+        esac
+    done < "$S/bpf_a13.created"
+    rm -f "$S/bpf_a13.created"
+fi
 /system/bin/sh "$S/libsec-ril-patch.sh" restore >>"$IPLOG" 2>&1 || \
     say "!!! inbound SMS: the vendor RIL patch was not removed; see return_inplace.log"
 SENSORS_HAL_RESTORED=0
