@@ -420,6 +420,31 @@ if [ "$(sed -n 's/^ro.build.version.sdk=//p' "$ROOTFS/system/build.prop" 2>/dev/
 else
     rm -f "$STAGE/data/oneos_a13_on_a17"
 fi
+# Android 13 session: Android 13's libprocessgroup reads the cgroup controllers from /dev/cgroup_info/cgroup.rc,
+# which its init writes at boot and Android 17 no longer has (first S23 session 2026-12-04: surfaceflinger
+# "open() failed for /dev/cgroup_info/cgroup.rc"; without it zygote cannot give system_server a process group).
+# a13_cgroup.rc is that file for this phone's mounts (version 1, 56-byte controllers: blkio, cpu, cpuacct at
+# /dev/acct, cpuset, the optional memory v1 not mounted, Samsung's sfreezer, cgroup2 and its freezer at
+# /sys/fs/cgroup), on a tmpfs in the guest's /dev only. Each mount it names is checked first. One UI gets an
+# empty /dev/cgroup_info directory for the session (its tmpfs /dev is the guest's), which return_to_oneui.sh removes.
+if [ "$A13_ON_A17" = 1 ]; then
+    [ -f "$STAGE/a13_cgroup.rc" ] || { echo "ERROR: Android 13 session: no a13_cgroup.rc staged; not starting the guest"; exit 3; }
+    for cg in /dev/blkio:cgroup /dev/cpuctl:cgroup /dev/acct:cgroup /dev/cpuset:cgroup /dev/freezer:cgroup /sys/fs/cgroup:cgroup2; do
+        awk -v m="${cg%%:*}" -v t="${cg#*:}" '$2 == m && $3 == t { f = 1 } END { exit !f }' /proc/mounts ||
+            { echo "ERROR: Android 13 session: ${cg%%:*} is not a ${cg#*:} mount here, a13_cgroup.rc does not fit this phone; not starting the guest"; exit 3; }
+    done
+    if [ ! -d /dev/cgroup_info ]; then
+        mkdir /dev/cgroup_info && : > "$STAGE/a13_cgroup_info.created"
+    fi
+    if ! mount | grep -q " $ROOTFS/dev/cgroup_info "; then
+        $BB mount -t tmpfs -o mode=0755,size=64k tmpfs "$ROOTFS/dev/cgroup_info" && $BB mount --make-private "$ROOTFS/dev/cgroup_info" 2>/dev/null
+    fi
+    cp "$STAGE/a13_cgroup.rc" "$ROOTFS/dev/cgroup_info/cgroup.rc" && chmod 444 "$ROOTFS/dev/cgroup_info/cgroup.rc" &&
+        $BB chcon u:object_r:cgroup_rc_file:s0 "$ROOTFS/dev/cgroup_info" "$ROOTFS/dev/cgroup_info/cgroup.rc" 2>/dev/null
+    [ -s "$ROOTFS/dev/cgroup_info/cgroup.rc" ] && [ ! -s /dev/cgroup_info/cgroup.rc ] ||
+        { echo "ERROR: Android 13 session: the guest's /dev/cgroup_info/cgroup.rc is not in place (or reached One UI's /dev); not starting the guest"; exit 3; }
+    echo "Guest cgroup.rc: $(wc -c < "$ROOTFS/dev/cgroup_info/cgroup.rc") bytes, Android 13's format, in the guest's /dev only"
+fi
 # OneOS: each bind is made rslave right after it is created, like /dev and /sys
 # above. These are peers of the host's shared /mnt, /linkerconfig, /vendor, ...
 # mounts; the final --make-rprivate "$ROOTFS" is reached only on the success
@@ -4492,6 +4517,23 @@ if [ -f "$STAGE/telephony-common_patched.jar" ] && [ -f "$ROOTFS/system/framewor
     $BB umount -l "$ROOTFS/system/framework/telephony-common.jar" 2>/dev/null || true
     $BB mount --bind "$STAGE/telephony-common_patched.jar" "$ROOTFS/system/framework/telephony-common.jar"
     echo "Bound telephony-common_patched.jar -> $ROOTFS/system/framework/telephony-common.jar"
+fi
+# Android 13 guest: the Dolby tuning file of One UI 5.1's vendor (a13_vendor_dax-default.xml, from the S911BXXS3AWIF
+# vendor image). One UI 9's firmware updated /vendor/etc/dolby/dax-default.xml (130324 bytes against 125334), and
+# Android 13's libprofileparamstorage (dolby::ProfileParamArray::loadXMLFile) overran its stack on it: audioserver
+# aborted at every start (first S23 session 2026-12-04). Only the guest's view of that one file changes.
+if [ "$A13_ON_A17" = 1 ]; then
+    DAX="$ROOTFS/vendor/etc/dolby/dax-default.xml"
+    if [ -f "$STAGE/a13_vendor_dax-default.xml" ] && [ -f "$DAX" ]; then
+        chmod 644 "$STAGE/a13_vendor_dax-default.xml"
+        $BB chcon u:object_r:vendor_configs_file:s0 "$STAGE/a13_vendor_dax-default.xml" 2>/dev/null || true
+        $BB mount --bind -o ro "$STAGE/a13_vendor_dax-default.xml" "$DAX" &&
+            $BB mount --make-private "$DAX" 2>/dev/null &&
+            echo "Bound One UI 5.1's Dolby tuning file over the guest's /vendor/etc/dolby/dax-default.xml" ||
+            echo "!!! Android 13 session: could not bind the Dolby tuning file; the guest's audioserver may abort"
+    else
+        echo "!!! Android 13 session: no a13_vendor_dax-default.xml staged; the guest's audioserver may abort on One UI 9's"
+    fi
 fi
 # Android 13 guest: its native libbinder with One UI 9's servicemanager codes (patches/guest_servicemanager_native.py).
 # Without it every native guest process would send Android 13's codes to One UI 9's servicemanager, whose code 3 is
@@ -8575,7 +8617,12 @@ fi
 # image (it links the platform's libbase/liblog/libc, none of Samsung's); else the image's, said so.
 NETD_OUI=$(getprop ro.build.version.oneui)
 case "$NETD_OUI" in ''|*[!0-9]*) NETD_OUI=0 ;; esac
-if grep -q '^ro.build.version.oneui=' "$ROOTFS/system/build.prop" 2>/dev/null ||
+# oneos-oneui51 fork: never for the Android 13 session. One UI 9's library needs a newer libc++ than the image's
+# (_ZNSt3__122__libcpp_verbose_abortEPKcz: zygote64 could not link, first S23 session 2026-12-04), and One UI 9.0's
+# netd still reads the FwmarkCommand structs Android 13's own library sends.
+if [ "$A13_ON_A17" = 1 ]; then
+    echo "netd client: the image's own (Android 13 session; One UI $NETD_OUI's netd reads its protocol)"
+elif grep -q '^ro.build.version.oneui=' "$ROOTFS/system/build.prop" 2>/dev/null ||
    { [ "$NETD_OUI" -ge 90500 ] && [ "${ONEOS_GUEST_HOST_NETD_CLIENT:-1}" = 1 ]; }; then
     for b in lib64 lib; do
         g="$ROOTFS/system/$b/libnetd_client.so"

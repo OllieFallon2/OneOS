@@ -789,6 +789,11 @@ if [ -f "$S/bpf_l4s.created" ]; then
     esac
     rm -f "$S/bpf_l4s.created"
 fi
+# oneos-oneui51 fork: the empty /dev/cgroup_info guest_prepare.sh made for the Android 13 guest's cgroup.rc tmpfs.
+if [ -f "$S/a13_cgroup_info.created" ]; then
+    rmdir /dev/cgroup_info 2>/dev/null
+    rm -f "$S/a13_cgroup_info.created"
+fi
 # oneos-oneui51 fork: the empty Android 13 maps guest_prepare.sh pinned (only those two names).
 if [ -f "$S/bpf_a13.created" ]; then
     while read -r BM; do
