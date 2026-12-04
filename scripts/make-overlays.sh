@@ -430,7 +430,8 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_biometric_clea
 GUARDS="guest_no_gatekeeper guest_pdb_readonly guest_pdb_frp_writes_fail guest_sp_migration_tolerant guest_pdb_init_survives guest_no_apex_installs guest_app_id_offset guest_ksu_manager_appid guest_no_new_users"
 # And its package manager lists the guest's own /apex instead of asking One UI's apexd (guest_apex_flattened_a13.py).
 # And an INetd call One UI 9's netd no longer implements is ignored, not fatal (guest_netd_unsupported_a13.py).
-[ "$A13" = 1 ] && GUARDS="guest_no_gatekeeper guest_pdb_devnull_a13 guest_sp_migration_tolerant guest_no_apex_installs guest_apex_flattened_a13 guest_netd_unsupported_a13 guest_app_id_offset guest_ksu_manager_appid guest_no_new_users"
+# One UI 9's DnsResolver is initialized (IDnsResolverUnstable) before the guest's ConnectivityService (guest_dns_resolver_init_a13.py).
+[ "$A13" = 1 ] && GUARDS="guest_no_gatekeeper guest_pdb_devnull_a13 guest_sp_migration_tolerant guest_no_apex_installs guest_apex_flattened_a13 guest_netd_unsupported_a13 guest_dns_resolver_init_a13 guest_app_id_offset guest_ksu_manager_appid guest_no_new_users"
 for g in $GUARDS; do
     NEW=$(python3 -I "$ROOT/switcher/patches/$g.py" "$WORK/services")
     KEY_DIRS="$KEY_DIRS $NEW"
