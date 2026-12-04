@@ -12,6 +12,12 @@ Here the service's partition path (mDataBlockFile, set only in its constructor, 
 block (no FRP data, so no FRP in the guest), writes and wipes go nowhere. Fails closed if the constructor
 does not assign the field exactly twice, or anything else assigns it.
 
+And the internal reads (PersistentDataBlockService$2.readInternal(JI)[B: getFrpCredentialHandle,
+getTestHarnessModeData) return null at entry, Android 13's "no data": on the empty /dev/null block they
+threw IllegalStateException("invalid checksum"), and TestHarnessModeService took system_server down at boot
+phase 500 (fifth S23 session, 2026-12-04). getTestHarnessModeData turns null into an empty array, which
+TestHarnessModeService skips; the lock settings service treats a null FRP handle as none.
+
 Usage: guest_pdb_devnull_a13.py <smali root dir>      (services.jar, Android 13)
 Prints the smali_* directory it changed.
 """
@@ -49,8 +55,20 @@ def main(root):
                       f'{ind}const-string {reg}, "/dev/null"', ""]
     with open(path, "w") as f:
         f.write("\n".join(lines))
+    inner = os.path.join(os.path.dirname(path), "PersistentDataBlockService$2.smali")
+    il = open(inner).read().split("\n")
+    rd = [i for i, l in enumerate(il) if l == ".method public final readInternal(JI)[B"]
+    if len(rd) != 1:
+        sys.exit(f"guest_pdb_devnull_a13: PersistentDataBlockService$2.readInternal(JI)[B found {len(rd)} times")
+    loc = next((i for i in range(rd[0], il.index(".end method", rd[0])) if il[i].strip().startswith(".locals ")), None)
+    if loc is None:
+        sys.exit("guest_pdb_devnull_a13: readInternal has no .locals")
+    il[loc + 1:loc + 1] = ["", "    # OneOS: no FRP or test harness data in the guest (its block is /dev/null)",
+                           "    const/4 p1, 0x0", "", "    return-object p1"]
+    with open(inner, "w") as f:
+        f.write("\n".join(il))
     rel = os.path.relpath(path, root)
-    print(f"{rel}: mDataBlockFile -> /dev/null at both constructor assignments", file=sys.stderr)
+    print(f"{rel}: mDataBlockFile -> /dev/null at both constructor assignments; readInternal returns null", file=sys.stderr)
     print(rel.split(os.sep)[0])
 
 
