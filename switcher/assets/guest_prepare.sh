@@ -9286,6 +9286,21 @@ if [ "$ONEUI95_TAB" = 1 ]; then
         rm -f "$t9_vendor.t9" "$t9_system.t9"
     fi
 fi
+# Android 13 guest on One UI 9 (oneos-oneui51): no NFC stack and no SecureElement
+# service in the guest. Both drive One UI's own chips through One UI 9's HALs:
+# the NFC controller (round 11: the guest's NfcNci rewrote the controller's
+# routing table, RoutingManager updateTechnologyABFRoute, then aborted in
+# enableInternal, a "keeps stopping" dialog) and the embedded secure element
+# that holds One UI's payment and key applets. With maximum caution the guest
+# leaves them alone; NFC is simply absent in the guest's Settings.
+# ONEOS_A13_NFC=1 keeps them.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-0}" != 1 ]; then
+    for d in "$ROOTFS/system/app/NfcNci" "$ROOTFS/system/app/SecureElement"; do
+        [ -d "$d" ] && [ ! -L "$d" ] || continue
+        $BB mount -t tmpfs -o ro,size=4k,mode=755 tmpfs "$d" && \
+            echo "Hid guest ${d#"$ROOTFS"/} (One UI 9's NFC controller and secure element stay One UI's; ONEOS_A13_NFC=1 keeps it)"
+    done
+fi
 # The phone's eSIM chip is shared hardware, and an eSIM manager (LPA) in the
 # guest drives it directly: Pixel's EuiccGoogle opens the chip's ISD-R channel
 # itself (run 43). A guest factory reset with "Erase eSIMs", Reset mobile

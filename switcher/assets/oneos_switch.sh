@@ -2836,6 +2836,24 @@ while true; do
                 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system peak_refresh_rate $GUEST_REFRESH
                 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system min_refresh_rate $GUEST_REFRESH
             fi
+            # Android 13 One UI guest on One UI 9 (oneos-oneui51, round 11): the panel stayed at a very low
+            # rate after the switch until Motion smoothness was set to Standard and back, which made Samsung's
+            # display service send its mode to SurfaceFlinger again. The same here, once the home screen is up:
+            # the user's own refresh_rate_mode away and back (it ends as the user had it).
+            if [ -f $STAGE/data/oneos_a13_on_a17 ]; then
+                RRN=secure
+                RRM=\$($BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings get secure refresh_rate_mode 2>/dev/null)
+                case \"\$RRM\" in ''|null) RRN=system; RRM=\$($BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings get system refresh_rate_mode 2>/dev/null) ;; esac
+                case \"\$RRM\" in
+                    ''|null) echo '[UI Activator] refresh rate: no refresh_rate_mode (Samsung) in the guest, nothing re-applied' ;;
+                    *)
+                        [ \"\$RRM\" = 0 ] && RRO=1 || RRO=0
+                        $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put \$RRN refresh_rate_mode \$RRO
+                        sleep 1
+                        $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put \$RRN refresh_rate_mode \$RRM
+                        echo \"[UI Activator] refresh rate: Samsung refresh_rate_mode (\$RRN) \$RRM re-applied (via \$RRO) so SurfaceFlinger gets the mode again\" ;;
+                esac
+            fi
             # ColorOS's touch idle (OTI) pushes SurfaceFlinger to 240/60 Hz over the
             # 120 Hz policy on this panel (run 29); also staged off by guest_prepare.sh.
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/dumpsys oplus_vrr_service oti false >/dev/null 2>&1 && echo '[UI Activator] refresh rate: ColorOS touch idle off'

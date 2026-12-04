@@ -1337,6 +1337,28 @@ if [ "$MMLIST" = 1 ]; then
     echo "[Pivoted Root] MMListService:$(service check MMListService 2>/dev/null | cut -d: -f2), AtlasService:$(service check AtlasService 2>/dev/null | cut -d: -f2) after $((n / 5))s"
 fi
 
+# Android 13 guest (oneos-oneui51): the image's drmserver ("drm.drmManager"). Its own
+# init starts it on drm.service.enabled (drmserver.rc), One UI 9's init has no such
+# service and One UI 9 has no drmserver at all, so the name is free. Without it Samsung's
+# DRM client (android:drmService, DrmManagerClient saveSRL/saveDevID) dereferenced the
+# null service and crashed every 0.8 s for the whole session (round 11: 170 tombstones,
+# the "keeps stopping" dialogs). Guest-only: it dies with the guest at the return.
+if [ -f /data/oneos_a13_on_a17 ] && [ -x /system/bin/drmserver ]; then
+    if service check drm.drmManager 2>/dev/null | grep -q ": found"; then
+        echo "[Pivoted Root] drm.drmManager is already registered; guest drmserver not started"
+    else
+        mkdir -p /data/drm && chown 1019:1019 /data/drm && chmod 0770 /data/drm
+        # As the drm user when this busybox resolves Android's names, else as root (guest-only either way).
+        if $BB setuidgid drm true 2>/dev/null; then DRMAS=drm; $BB setuidgid drm /system/bin/drmserver > /dev/null 2>&1 &
+        else DRMAS=root; /system/bin/drmserver > /dev/null 2>&1 &
+        fi
+        DRMPID=$!
+        n=0
+        while [ $n -lt 25 ] && ! service check drm.drmManager 2>/dev/null | grep -q ": found"; do n=$((n + 1)); sleep 0.2; done
+        echo "[Pivoted Root] drmserver PID: $DRMPID as $DRMAS (drm.drmManager:$(service check drm.drmManager 2>/dev/null | cut -d: -f2) after $((n / 5))s)"
+    fi
+fi
+
 # Guest media stack (see oneos_switch.sh: the host's copies are stopped).
 # ColorOS ships mediaserverwrapper on Qualcomm; its plain mediaserver is 32-bit
 # only and cannot run on this arm64-only phone.

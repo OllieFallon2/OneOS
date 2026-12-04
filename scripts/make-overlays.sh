@@ -787,7 +787,14 @@ rm -f "$OUT/telephony-common_patched.jar"
 if [ -f "$OUT/framework_patched.jar" ] && in_image /system/framework/telephony-common.jar; then
     "$DEBUGFS" -R "dump /system/framework/telephony-common.jar $WORK/telephony-common.jar" "$IMG" 2>/dev/null
     "$ROOT/scripts/patch-built-jar.sh" "$WORK/telephony-common.jar" "$ROOT/switcher/patches/guest_smsc_international.py" "$WORK/telephony-common_smsc.jar"
-    "$ROOT/scripts/patch-built-jar.sh" "$WORK/telephony-common_smsc.jar" "$ROOT/switcher/patches/guest_sms_invalid_response.py" "$OUT/telephony-common_patched.jar"
+    if [ "$A13" = 1 ]; then
+        "$ROOT/scripts/patch-built-jar.sh" "$WORK/telephony-common_smsc.jar" "$ROOT/switcher/patches/guest_sms_invalid_response.py" "$WORK/telephony-common_sms.jar"
+        # Allowed network types as One UI 9's AIDL radio HAL takes them (LTE_CA as LTE): patches/guest_radio_raf_aidl_a13.py.
+        "$ROOT/scripts/patch-built-jar.sh" "$WORK/telephony-common_sms.jar" "$ROOT/switcher/patches/guest_radio_raf_aidl_a13.py" "$OUT/telephony-common_patched.jar"
+        rm -f "$WORK/telephony-common_sms.jar"
+    else
+        "$ROOT/scripts/patch-built-jar.sh" "$WORK/telephony-common_smsc.jar" "$ROOT/switcher/patches/guest_sms_invalid_response.py" "$OUT/telephony-common_patched.jar"
+    fi
     rm -f "$WORK/telephony-common.jar" "$WORK/telephony-common_smsc.jar"
 fi
 
