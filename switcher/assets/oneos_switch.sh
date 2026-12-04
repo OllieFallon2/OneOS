@@ -3080,7 +3080,10 @@ while true; do
             # Pixel's setup wizard runs (HOME is the wizard while the stage is not
             # provisioned), sets both keys and turns itself off when it finishes
             # (it can be skipped without an account), and the stage keeps that.
-            if [ -f $STAGE/data/oneos_gms_present ]; then
+            # oneos-oneui51: an Android 13 One UI guest carries its own Google services and both setup wizards
+            # (Samsung's hands the Google steps to Google's): the same, its setup is left to them. Round 11: this
+            # fallback set both keys after every boot and turned Google's wizard off, and Samsung's then ended itself.
+            if [ -f $STAGE/data/oneos_gms_present ] || [ -f $STAGE/data/oneos_a13_on_a17 ]; then
                 echo \"[UI Activator] Google services presented: setup left to the setup wizard (device_provisioned=\$($BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings get global device_provisioned 2>/dev/null) user_setup_complete=\$($BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings get secure user_setup_complete 2>/dev/null))\"
             else
             for kv in 'global device_provisioned' 'secure user_setup_complete'; do
