@@ -415,6 +415,10 @@ fi
 # Nor removes templates from the phone's fingerprint and face sensors, where
 # One UI's enrolments live (patches/guest_no_biometric_cleanup.py).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_biometric_cleanup.py" "$WORK/services")"
+# And no removal either: "Delete" on a fingerprint or face in the guest's Settings would remove the template of the
+# sensor's user 0, One UI's (patches/guest_no_biometric_remove.py; with ONEOS_GUEST_FP_OWN guest_fp_own_cleanup.py
+# lets the guest delete its own, under the throwaway user). oneos-oneui51: it was not wired here.
+KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_no_biometric_remove.py" "$WORK/services")"
 # The phone's gatekeeper (screen lock), FRP partition and apexd stay One UI's;
 # guest apps get app ids from 15000 (no keystore namespace shared with One UI's
 # apps) and the guest makes no users or profiles (their per-user keys share
@@ -449,6 +453,8 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_local_lock.py" "$
 # wiped on return; needs guest_local_lock's hooks (runs right after it), flag-gated by ONEOS_GUEST_FP_OWN,
 # a no-op without the flag (patches/guest_fp_own.py, helper OneOSGuestFp).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_fp_own.py" "$WORK/services")"
+# Its cleanup and removal for the guest's own templates (patches/guest_fp_own_cleanup.py; after the two guards).
+KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_fp_own_cleanup.py" "$WORK/services")"
 # The guest's own idmap2d instead of One UI's (patches/guest_own_idmap.py).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_own_idmap.py" "$WORK/services")"
 # A WebView zygote that cannot start is logged, not fatal (S24 Ultra, Find X9
