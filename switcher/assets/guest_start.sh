@@ -1656,8 +1656,19 @@ if [ -f /data/guest_audio.flag ]; then
             [ -e /system/framework/oplus-services.jar ] ||
                 /system/bin/sh /data/oneos_genv.sh /system/bin/cmd role remove-role-holder --user 0 android.app.role.ASSISTANT $g >/dev/null 2>&1
             /system/bin/sh /data/oneos_genv.sh /system/bin/settings put secure voice_interaction_service "" >/dev/null 2>&1
-            /system/bin/sh /data/oneos_genv.sh /system/bin/pm disable-user --user 0 com.samsung.android.bixby.wakeup >/dev/null 2>&1
-            /system/bin/sh /data/oneos_genv.sh /system/bin/am force-stop $g >/dev/null 2>&1
+            # Android 13 guest (oneos-oneui51 round 12, fresh data): a package state change sent before the
+            # window manager exists ended system_server (NullPointerException in
+            # RootWindowContainer.finishDisabledPackageActivities from the package changed broadcast). There the
+            # Bixby wake-up change and the force-stop wait for the guest SystemUI (started once the window manager is ready).
+            if [ -f /data/oneos_a13_on_a17 ] && ! pidof com.android.systemui >/dev/null 2>&1; then
+                ( n=0; while ! pidof com.android.systemui >/dev/null 2>&1 && [ $n -lt 600 ]; do sleep 2; n=$((n + 2)); done
+                  sleep 5
+                  /system/bin/sh /data/oneos_genv.sh /system/bin/pm disable-user --user 0 com.samsung.android.bixby.wakeup >/dev/null 2>&1
+                  /system/bin/sh /data/oneos_genv.sh /system/bin/am force-stop $g >/dev/null 2>&1 ) &
+            else
+                /system/bin/sh /data/oneos_genv.sh /system/bin/pm disable-user --user 0 com.samsung.android.bixby.wakeup >/dev/null 2>&1
+                /system/bin/sh /data/oneos_genv.sh /system/bin/am force-stop $g >/dev/null 2>&1
+            fi
         }
         # 0.5.51 (S22 Ultra Exynos 3c03380f, 0.5.50): at every start, not only while /data/oneos_hotword_off.log is
         # missing. That file was left in the guest data by a 0.5.49 session (its rule was the app op alone), so the
