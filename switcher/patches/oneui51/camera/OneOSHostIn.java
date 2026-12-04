@@ -162,8 +162,59 @@ public final class OneOSHostIn {
         if (code >= 1 && code <= FIRST_SYSTEM && Binder.getCallingUid() == CAMERASERVER && NESTED.get() == null) {
             String[] e = dropEntry(code);
             if (e != null) return dropInt(b, code, e, data, reply, flags);
+            // Round 19d diagnostics: every app-op answer the guest gives One UI 9's cameraserver is
+            // logged (the camera was "revoked" right after checkOperationForDevice).
+            int g = in(1, code);
+            if (g < 0) return g;
+            return logged(b, code, g, data, reply, flags);
         }
         return in(1, code);
+    }
+
+    private static int logged(Binder b, int code, int guest, Parcel data, Parcel reply, int flags) {
+        String args = "";
+        try {
+            data.setDataPosition(0);
+            data.readInt();
+            data.readInt();
+            data.readInt();
+            data.readString();
+            if (code == 1 || code == 12 || code == 2 || code == 57) {
+                args = "op " + data.readInt() + " uid " + data.readInt() + " " + data.readString();
+            }
+        } catch (Throwable t) {
+            args = "?";
+        }
+        data.setDataPosition(0);
+        NESTED.set(Boolean.TRUE);
+        try {
+            boolean ok = b.transact(guest, data, reply, flags);
+            String res = "no reply";
+            if (reply != null) {
+                int end = reply.dataPosition();
+                reply.setDataPosition(0);
+                int ex = reply.dataAvail() >= 4 ? reply.readInt() : 99999;
+                res = ex == 0 ? (reply.dataAvail() >= 4 ? "result " + reply.readInt() : "ok") : "exception " + ex
+                        + (ex == -1 || ex == -3 || ex == -8 || ex == -9 ? " " + safeString(reply) : "");
+                reply.setDataPosition(end);
+            }
+            Log.i(TAG, "IAppOpsService " + code + "->" + guest + " (" + args + ") from One UI 9's cameraserver: "
+                    + (ok ? res : "not handled"));
+            return ok ? -2 : -1;
+        } catch (Throwable t) {
+            Log.e(TAG, "IAppOpsService " + code + " from One UI 9's cameraserver", t);
+            return -1;
+        } finally {
+            NESTED.remove();
+        }
+    }
+
+    private static String safeString(Parcel p) {
+        try {
+            return p.readString();
+        } catch (Throwable t) {
+            return "";
+        }
     }
     public static int inSensorPrivacy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(2, code); }
     public static int inPackageNative(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(3, code); }
