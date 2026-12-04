@@ -2124,6 +2124,20 @@ ro.miui.backdrop_sampling_enabled=true"
         done
         [ "$(getprop ro.build.version.sdk)" = 33 ] ||
             echo "!!! guest_props: the guest's SDK is $(getprop ro.build.version.sdk), not 33; the Android 13 framework will misbehave"
+        # Android 13's ART (module 331711080) picks its userfaultfd mark-compact collector from
+        # ro.dalvik.vm.enable_uffd_gc, which is One UI 9's (true). That early CMC crashed the guest's
+        # system_server in its SIGBUS compaction handler (eighth S23 session, 2026-12-04) and dex2oat's 32-bit
+        # boot image under it: the concurrent copying collector Android 13 shipped with, for the session.
+        key=ro.dalvik.vm.enable_uffd_gc
+        h=$(getprop "$key")
+        if [ "$h" != false ]; then
+            if getprop | grep -qF "[$key]: ["; then
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            else
+                printf '%s\n' "$key" >> "$ADDED"
+            fi && "$RP" -n "$key" false 2>/dev/null &&
+                echo "guest_props: $key=false for the session (Android 13's ART: concurrent copying GC; One UI: ${h:-unset})"
+        fi
         key=config.disable_cameraservice
         h=$(getprop "$key")
         if [ "$h" != true ]; then
