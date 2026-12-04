@@ -1,0 +1,121 @@
+DIFF  getNumberOfCameras                         g  1 h  1
+        g (I)I
+        h (ILandroid/content/AttributionSourceState;I)I
+DIFF  getCameraInfo                              g  2 h  2
+        g (I)Landroid/hardware/CameraInfo;
+        h (ILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;I)Landroid/hardware/CameraInfo;
+DIFF  connect                                    g  3 h  3
+        g (Landroid/hardware/ICameraClient;ILjava/lang/String;III)Landroid/hardware/ICamera;
+        h (Landroid/hardware/ICameraClient;IILandroid/content/res/CameraCompatibilityInfo;ZLandroid/content/AttributionSourceState;I)Landroid/hardware/ICamera;
+DIFF  connectDevice                              g  4 h  4
+        g (Landroid/hardware/camera2/ICameraDeviceCallbacks;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)Landroid/hardware/camera2/ICameraDeviceUser;
+        h (Landroid/hardware/camera2/ICameraDeviceCallbacks;Ljava/lang/String;IILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;IZ)Landroid/hardware/camera2/ICameraDeviceUser;
+SAME  addListener                                g  5 h  5
+SAME  getConcurrentCameraIds                     g  6 h  6
+DIFF  isConcurrentSessionConfigurationSupported  g  7 h  7
+        g ([Landroid/hardware/camera2/utils/CameraIdAndSessionConfiguration;I)Z
+        h ([Landroid/hardware/camera2/utils/CameraIdAndSessionConfiguration;ILandroid/content/AttributionSourceState;I)Z
+SAME  removeListener                             g  8 h  9
+DIFF  getCameraCharacteristics                   g  9 h 10
+        g (Ljava/lang/String;I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+        h (Ljava/lang/String;ILandroid/content/res/CameraCompatibilityInfo;Landroid/content/AttributionSourceState;I)Landroid/hardware/camera2/impl/CameraMetadataNative;
+SAME  getCameraVendorTagDescriptor               g 10 h 11
+SAME  getCameraVendorTagCache                    g 11 h 12
+SAME  getLegacyParameters                        g 12 h 13
+GONLY supportsCameraApi                          g 13 h  -
+SAME  isHiddenPhysicalCamera                     g 14 h 14
+SAME  injectCamera                               g 15 h 15
+DIFF  setTorchMode                               g 16 h 16
+        g (Ljava/lang/String;ZLandroid/os/IBinder;)V
+        h (Ljava/lang/String;ZLandroid/os/IBinder;Landroid/content/AttributionSourceState;I)V
+DIFF  turnOnTorchWithStrengthLevel               g 17 h 17
+        g (Ljava/lang/String;ILandroid/os/IBinder;)V
+        h (Ljava/lang/String;ILandroid/os/IBinder;Landroid/content/AttributionSourceState;I)V
+DIFF  getTorchStrengthLevel                      g 18 h 18
+        g (Ljava/lang/String;)I
+        h (Ljava/lang/String;Landroid/content/AttributionSourceState;I)I
+SAME  notifySystemEvent                          g 19 h 19
+SAME  notifyDisplayConfigurationChange           g 20 h 20
+SAME  notifyDeviceStateChange                    g 21 h 21
+SAME  notifyDeviceStateChangeSync                g 22 h 23
+DIFF  notifyPkgListParamChange                   g 23 h 29
+        g ([Ljava/lang/String;[Ljava/lang/String;)V
+        h (I[Ljava/lang/String;[Ljava/lang/String;)V
+SAME  isHiddenIdPermittedPackage                 g 24 h 28
+SAME  applyExtraRequestsToRequestInjector        g 25 h 30
+SAME  updateRequestInjectorAllowedList           g 26 h 31
+SAME  startDeviceInjector                        g 27 h 34
+SAME  stopDeviceInjector                         g 28 h 36
+SAME  setDeviceInjectorPending                   g 29 h 37
+SAME  notifyDeviceInjectorOrientationChange      g 30 h 38
+HONLY injectSessionParams                        g  - h  8
+HONLY reportExtensionSessionStats                g  - h 22
+HONLY createDefaultRequest                       g  - h 24
+HONLY isSessionConfigurationWithParametersSupported g  - h 25
+HONLY getSessionCharacteristics                  g  - h 26
+HONLY warmUp                                     g  - h 27
+HONLY setRequestInjectorCallback                 g  - h 32
+HONLY removeRequestInjectorCallback              g  - h 33
+HONLY startRemoteDeviceInjector                  g  - h 35
+SAME  disconnect                                 g  1 h  1
+SAME  submitRequest                              g  2 h  2
+SAME  submitRequestList                          g  3 h  3
+SAME  cancelRequest                              g  4 h  5
+SAME  beginConfigure                             g  5 h  6
+SAME  endConfigure                               g  6 h  7
+SAME  isSessionConfigurationSupported            g  7 h  8
+SAME  deleteStream                               g  8 h  9
+SAME  createStream                               g  9 h 11
+SAME  createInputStream                          g 10 h 12
+SAME  setParameters                              g 11 h 13
+SAME  getInputSurface                            g 12 h 14
+SAME  createDefaultRequest                       g 13 h 15
+SAME  getCameraInfo                              g 14 h 16
+SAME  waitUntilIdle                              g 15 h 17
+SAME  flush                                      g 16 h 18
+SAME  prepare                                    g 17 h 19
+SAME  tearDown                                   g 18 h 20
+SAME  prepare2                                   g 19 h 21
+SAME  updateOutputConfiguration                  g 20 h 22
+SAME  finalizeOutputConfigurations               g 21 h 23
+SAME  setCameraAudioRestriction                  g 22 h 25
+SAME  getGlobalAudioRestriction                  g 23 h 26
+SAME  switchToOffline                            g 24 h 27
+HONLY startStreaming                             g  - h  4
+HONLY configureStreams                           g  - h 10
+HONLY getCaptureResultMetadataQueue              g  - h 24
+HONLY isPrimaryClient                            g  - h 28
+HONLY updateOutputConfigurations                 g  - h 29
+SAME  onDeviceError                              g  1 h  1
+SAME  onDeviceIdle                               g  2 h  2
+SAME  onCaptureStarted                           g  3 h  3
+DIFF  onResultReceived                           g  4 h  4
+        g (Landroid/hardware/camera2/impl/CameraMetadataNative;Landroid/hardware/camera2/impl/CaptureResultExtras;[Landroid/hardware/camera2/impl/PhysicalCaptureResultInfo;)V
+        h (Landroid/hardware/camera2/CameraMetadataInfo;Landroid/hardware/camera2/impl/CaptureResultExtras;[Landroid/hardware/camera2/impl/PhysicalCaptureResultInfo;)V
+SAME  onPrepared                                 g  5 h  5
+SAME  onRepeatingRequestError                    g  6 h  6
+SAME  onRequestQueueEmpty                        g  7 h  7
+HONLY onClientSharedAccessPriorityChanged        g  - h  8
+DIFF  onStatusChanged                            g  1 h  1
+        g (ILjava/lang/String;)V
+        h (ILjava/lang/String;I)V
+DIFF  onPhysicalCameraStatusChanged              g  2 h  2
+        g (ILjava/lang/String;Ljava/lang/String;)V
+        h (ILjava/lang/String;Ljava/lang/String;I)V
+DIFF  onTorchStatusChanged                       g  3 h  3
+        g (ILjava/lang/String;)V
+        h (ILjava/lang/String;I)V
+DIFF  onTorchStrengthLevelChanged                g  4 h  4
+        g (Ljava/lang/String;I)V
+        h (Ljava/lang/String;II)V
+SAME  onCameraAccessPrioritiesChanged            g  5 h  5
+DIFF  onCameraOpened                             g  6 h  6
+        g (Ljava/lang/String;Ljava/lang/String;)V
+        h (Ljava/lang/String;Ljava/lang/String;I)V
+DIFF  onCameraClosed                             g  7 h  8
+        g (Ljava/lang/String;)V
+        h (Ljava/lang/String;I)V
+DIFF  onCameraDeviceStateChanged                 g  8 h  9
+        g (Ljava/lang/String;IILjava/lang/String;II)V
+        h (Ljava/lang/String;IILjava/lang/String;III)V
+HONLY onCameraOpenedInSharedMode                 g  - h  7

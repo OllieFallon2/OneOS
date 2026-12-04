@@ -1,0 +1,69 @@
+== android.app.IActivityManager 16
+  1    guest openContentUri                           host openContentUri
+  2    guest registerUidObserver                      host registerUidObserver
+  3    guest unregisterUidObserver                    host unregisterUidObserver
+  4 !! guest isUidActive                              host registerUidObserverForUids
+  5 !! guest getUidProcessState                       host addUidToObserver
+  6 !! guest checkPermission                          host removeUidFromObserver
+  7 !! guest handleApplicationCrash                   host isUidActive
+  8 !! guest startActivity                            host getUidProcessState
+  9 !! guest startActivityWithFeature                 host checkPermission
+ 10 !! guest unhandledBack                            host logFgsApiBegin
+ 11 !! guest finishActivity                           host logFgsApiEnd
+ 12 !! guest registerReceiver                         host logFgsApiStateChanged
+ 13 !! guest registerReceiverWithFeature              host registerProcessObserver
+ 14 !! guest unregisterReceiver                       host unregisterProcessObserver
+ 15 !! guest broadcastIntent                          host getRunningAppProcesses
+ 16 !! guest broadcastIntentWithFeature               host handleApplicationCrash
+== com.android.internal.app.IAppOpsService 20
+  1    guest checkOperation                           host checkOperation
+  2    guest noteOperation                            host noteOperation
+  3    guest startOperation                           host startOperation
+  4    guest finishOperation                          host finishOperation
+  5    guest startWatchingMode                        host startWatchingMode
+  6    guest stopWatchingMode                         host stopWatchingMode
+  7    guest permissionToOpCode                       host permissionToOpCode
+  8    guest checkAudioOperation                      host checkAudioOperation
+  9    guest shouldCollectNotes                       host shouldCollectNotes
+ 10    guest setCameraAudioRestriction                host setCameraAudioRestriction
+ 11 !! guest noteProxyOperation                       host startWatchingModeWithFlags
+ 12 !! guest startProxyOperation                      host checkOperationForDevice
+ 13 !! guest finishProxyOperation                     host noteProxyOperation
+ 14 !! guest checkPackage                             host startProxyOperation
+ 15 !! guest collectRuntimeAppOpAccessMessage         host finishProxyOperation
+ 16 !! guest reportRuntimeAppOpAccessMessageAndGetConfig host checkPackage
+ 17 !! guest getPackagesForOps                        host collectRuntimeAppOpAccessMessage
+ 18 !! guest getOpsForPackage                         host reportRuntimeAppOpAccessMessageAndGetConfig
+ 19 !! guest getHistoricalOps                         host getPackagesForOps
+ 20 !! guest getHistoricalOpsFromDiskRaw              host getOpsForPackage
+== android.hardware.ISensorPrivacyManager 21
+  1    guest supportsSensorToggle                     host supportsSensorToggle
+  2    guest addSensorPrivacyListener                 host addSensorPrivacyListener
+  3    guest addToggleSensorPrivacyListener           host addToggleSensorPrivacyListener
+  4    guest removeSensorPrivacyListener              host removeSensorPrivacyListener
+  5    guest removeToggleSensorPrivacyListener        host removeToggleSensorPrivacyListener
+  6    guest isSensorPrivacyEnabled                   host isSensorPrivacyEnabled
+  7    guest isCombinedToggleSensorPrivacyEnabled     host isCombinedToggleSensorPrivacyEnabled
+  8    guest isToggleSensorPrivacyEnabled             host isToggleSensorPrivacyEnabled
+  9    guest setSensorPrivacy                         host setSensorPrivacy
+ 10    guest setToggleSensorPrivacy                   host setToggleSensorPrivacy
+ 11    guest setToggleSensorPrivacyForProfileGroup    host setToggleSensorPrivacyForProfileGroup
+ 12    guest setToggleSensorPrivacyForProfileGroupWithConfirmPopup host setToggleSensorPrivacyForProfileGroupWithConfirmPopup
+ 13 !! guest suppressToggleSensorPrivacyReminders     host getCameraPrivacyAllowlist
+ 14 !! guest requiresAuthentication                   host getToggleSensorPrivacyState
+ 15 !! guest showSensorUseDialog                      host setToggleSensorPrivacyState
+ 16 !! guest -                                        host setToggleSensorPrivacyStateForProfileGroup
+ 17 !! guest -                                        host isCameraPrivacyEnabled
+ 18 !! guest -                                        host setCameraPrivacyAllowlist
+ 19 !! guest -                                        host suppressToggleSensorPrivacyReminders
+ 20 !! guest -                                        host requiresAuthentication
+ 21 !! guest -                                        host showSensorUseDialog
+== android.hardware.ICameraServiceProxy 8
+  1    guest pingForUserUpdate                        host pingForUserUpdate
+  2    guest notifyCameraState                        host notifyCameraState
+  3 !! guest getRotateAndCropOverride                 host notifyFeatureCombinationStats
+  4 !! guest isCameraDisabled                         host getRotateAndCropOverride
+  5 !! guest -                                        host getAutoframingOverride
+  6 !! guest -                                        host isCameraDisabled
+  7 !! guest -                                        host notifyWatchdog
+  8 !! guest -                                        host notifyCameraDistractionRestriction
