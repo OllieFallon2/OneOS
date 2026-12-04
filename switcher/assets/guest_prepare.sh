@@ -7806,6 +7806,23 @@ if [ "$A13_ON_A17" = 1 ]; then
         A13N=$((A13N + 1))
     done < "$STAGE/a13_apex.txt"
     echo "Android 13 session: $A13N modules of the image mounted on the guest's /apex"
+    # Round 22: the image's tethering module with its INetd routes for One UI 9's netd
+    # (TetheringGoogle_patched.apk, patches/a13_tethering_netd.py: networkAddRoute is gone from One UI 9's
+    # netd; the hotspot took the network stack and system_server down). Bound over that exact APK only.
+    A13_TETH="$ROOTFS/apex/com.android.tethering/priv-app/TetheringGoogle@331711040/TetheringGoogle.apk"
+    if [ -f "$STAGE/TetheringGoogle_patched.apk" ] &&
+        awk '$2 == "TetheringGoogle_patched.apk" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
+        if [ "$(sha256sum "$A13_TETH" 2>/dev/null | cut -d' ' -f1)" = 55a3d844ab24fe71c3e032d64085e8df36fe937b4b01131660efca1b9d9985d9 ] &&
+            [ "$(sha256sum "$STAGE/TetheringGoogle_patched.apk" | cut -d' ' -f1)" = "$(awk '$2 == "TetheringGoogle_patched.apk" { print $1 }' "$STAGE/guards.txt")" ]; then
+            chmod 644 "$STAGE/TetheringGoogle_patched.apk"
+            $BB chcon u:object_r:system_file:s0 "$STAGE/TetheringGoogle_patched.apk" 2>/dev/null || true
+            $BB mount --bind "$STAGE/TetheringGoogle_patched.apk" "$A13_TETH" &&
+                $BB mount -o remount,bind,ro "$STAGE/TetheringGoogle_patched.apk" "$A13_TETH" 2>/dev/null
+            echo "Android 13 session: tethering module's INetd routes for One UI 9's netd (TetheringGoogle_patched.apk)"
+        else
+            echo "!!! Android 13 session: TetheringGoogle.apk or its patched copy is not the expected one; not bound (the hotspot will take the guest down)"
+        fi
+    fi
     # /apex/sharedlibs, as Android 13's apexd makes it: a module that provides shared APEX libraries
     # (com.google.mainline.primary.libs: lib{,64}/<library>/<sha512>/<library>) contributes each
     # <library>/<sha512> directory; a module that uses them links lib64/libc++.so to
