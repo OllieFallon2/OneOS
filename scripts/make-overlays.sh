@@ -442,6 +442,9 @@ done
 # guest_no_gatekeeper's guard, so it runs after that loop; a framework of another
 # shape is left as it is (no guest lock there, as before).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_local_lock.py" "$WORK/services")"
+# Android 13 (oneos-oneui51): the same lock with Android 13's verify answers (fromError, fromTimeout(ms));
+# guest_local_lock.py leaves Android 13 alone (patches/guest_local_lock_a13.py).
+[ "$A13" = 1 ] && KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_local_lock_a13.py" "$WORK/services")"
 # The guest's own fingerprint under a throwaway secure user (uid 90), enrolled with the guest PIN and
 # wiped on return; needs guest_local_lock's hooks (runs right after it), flag-gated by ONEOS_GUEST_FP_OWN,
 # a no-op without the flag (patches/guest_fp_own.py, helper OneOSGuestFp).
