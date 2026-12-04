@@ -1265,6 +1265,31 @@ if [ -n "$GUEST_DEV" ]; then
         [ "$(stat -L -c %d "$p/root/" 2>/dev/null)" = "$GUEST_DEV" ] && g=$((g + 1))
     done
 fi
+# oneos-oneui51 (round 14, S23): 16 guest processes outlived the kill loop's SIGKILL (still holding stage
+# mounts 8 s later) and this check rebooted the phone, without saying which. Before that reboot: every
+# survivor is named (pid, name, state, kernel wait channel) in the return log, its cgroup thawed and
+# SIGKILL sent again, and they get 5 s. Only those still there then lead to the failsafe.
+if [ $g != 0 ] && [ -n "$GUEST_DEV" ]; then
+    sv=""
+    for p in /proc/[0-9]*; do
+        [ "$(stat -L -c %d "$p/root/" 2>/dev/null)" = "$GUEST_DEV" ] || continue
+        st=$(awk '/^State:/ {print $2}' "$p/status" 2>/dev/null)
+        sv="$sv ${p##*/}:$(cat "$p/comm" 2>/dev/null):$st:$(cat "$p/wchan" 2>/dev/null)"
+        cg=$("$BB" awk -F: '$1 == "0" { print $3; exit }' "$p/cgroup" 2>/dev/null)
+        case "$cg" in /*) [ -f "/sys/fs/cgroup$cg/cgroup.freeze" ] && echo 0 > "/sys/fs/cgroup$cg/cgroup.freeze" 2>/dev/null ;; esac
+        kill -9 "${p##*/}" 2>/dev/null
+    done
+    say "Gate B: $g guest processes outlived the kill loop (pid:name:state:wait):$sv; thawed and killed again"
+    w=0
+    while [ $w -lt 25 ]; do
+        sleep 0.2; w=$((w + 1)); g=0
+        for p in /proc/[0-9]*; do
+            [ "$(stat -L -c %d "$p/root/" 2>/dev/null)" = "$GUEST_DEV" ] && g=$((g + 1))
+        done
+        [ $g = 0 ] && break
+    done
+    say "Gate B: $g left after $((w / 5)) s"
+fi
 [ $g = 0 ] || failsafe "$g guest processes still running"
 for name in vold SurfaceFlinger media.audio_policy media.audio_flinger installd; do
     wait_found "$name" 5 || failsafe "$name is not registered"

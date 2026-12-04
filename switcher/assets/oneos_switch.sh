@@ -1906,6 +1906,26 @@ if [ "$(cat "$STAGE/adaptive_panel" 2>/dev/null)" = 1 ] && [ "${ONEOS_GUEST_ADAP
     fi
 fi
 /system/bin/sh "$STAGE/guest_props.sh" add "$STAGE/rootfs"
+# oneos-oneui51 (round 14): guest_prepare.sh ran the image's linkerconfig before the line above gave the session
+# the image's properties, so it saw One UI 9's empty ro.product.vndk.version and made no vndk_product namespace.
+# Android 13's native loader, started later, reads the image's 33 and puts every /product app (Chrome, WebView)
+# in a product classloader namespace linked to vndk_product: Chrome died in System.loadLibrary at every start.
+# Android 13 sessions run the image's linkerconfig once more now, on the guest's own /linkerconfig tmpfs,
+# before any guest app process. If that fails the first configuration is kept, as before.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && mount | grep -q "$STAGE/rootfs/linkerconfig type tmpfs"; then
+    PVV=$(getprop ro.product.vndk.version)
+    mkdir -p "$STAGE/tmp/linkerconfig.first" && cp -a "$STAGE/rootfs/linkerconfig/." "$STAGE/tmp/linkerconfig.first/" 2>/dev/null
+    find "$STAGE/rootfs/linkerconfig" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+    if $BB chroot "$STAGE/rootfs" /apex/com.android.runtime/bin/linkerconfig --target /linkerconfig >> "$STAGE/linkerconfig.log" 2>&1 &&
+       [ -s "$STAGE/rootfs/linkerconfig/ld.config.txt" ]; then
+        echo "Guest linker configuration again with the image's properties (ro.product.vndk.version=${PVV:-unset}): vndk_product $(grep -c 'vndk_product' "$STAGE/rootfs/linkerconfig/ld.config.txt") lines"
+    else
+        find "$STAGE/rootfs/linkerconfig" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+        cp -a "$STAGE/tmp/linkerconfig.first/." "$STAGE/rootfs/linkerconfig/" 2>/dev/null
+        echo "!!! Guest linker configuration: the second linkerconfig run failed ($(tail -n 2 "$STAGE/linkerconfig.log" 2>/dev/null | tr '\n' ' ')); the first one kept"
+    fi
+    rm -rf "$STAGE/tmp/linkerconfig.first"
+fi
 if [ -f "$STAGE/data/oneos_root/enabled" ]; then
     # Bounded, each part timed. Galaxy S24 Ultra ColorOS report 0756b014
     # (0.4.72, HARD_RESET, "stuck on Starting Zygote"): the last line of the
