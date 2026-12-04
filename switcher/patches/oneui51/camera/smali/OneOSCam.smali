@@ -184,14 +184,14 @@
 
     sput-object v0, Lcom/android/internal/oneos/OneOSCam;->TYPE_SIZE:[I
 
-    .line 505
+    .line 511
     new-instance v0, Ljava/util/WeakHashMap;
 
     invoke-direct {v0}, Ljava/util/WeakHashMap;-><init>()V
 
     sput-object v0, Lcom/android/internal/oneos/OneOSCam;->sFmq:Ljava/util/WeakHashMap;
 
-    .line 543
+    .line 549
     new-instance v0, Ljava/util/HashMap;
 
     invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
@@ -239,7 +239,7 @@
 .method public static callbacksIn(Landroid/hardware/camera2/ICameraDeviceCallbacks;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
     .locals 11
 
-    .line 967
+    .line 973
     const-string p3, "OneOSCam"
 
     .line 0
@@ -262,7 +262,7 @@
     :cond_0
     const/4 v2, -0x2
 
-    .line 969
+    .line 975
     :try_start_0
     const-string v3, "android.hardware.camera2.ICameraDeviceCallbacks"
 
@@ -270,7 +270,7 @@
 
     packed-switch p1, :pswitch_data_0
 
-    .line 1017
+    .line 1023
     new-instance p0, Ljava/lang/StringBuilder;
 
     goto/16 :goto_3
@@ -278,19 +278,19 @@
     :pswitch_0
     return v2
 
-    .line 1012
+    .line 1018
     :pswitch_1
     invoke-interface {p0}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->onRequestQueueEmpty()V
 
     return v2
 
-    .line 1007
+    .line 1013
     :pswitch_2
     invoke-virtual {p2}, Landroid/os/Parcel;->readLong()J
 
     move-result-wide v0
 
-    .line 1008
+    .line 1014
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -299,7 +299,7 @@
 
     return v2
 
-    .line 1004
+    .line 1010
     :pswitch_3
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
@@ -309,13 +309,13 @@
 
     return v2
 
-    .line 987
+    .line 993
     :pswitch_4
     invoke-interface {p0}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->asBinder()Landroid/os/IBinder;
 
     move-result-object v0
 
-    .line 988
+    .line 994
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v1
@@ -331,18 +331,18 @@
     :cond_1
     const/4 v1, 0x0
 
-    .line 989
+    .line 995
     :goto_0
     invoke-static {p2}, Lcom/android/internal/oneos/OneOSCam;->readExtras(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CaptureResultExtras;
 
     move-result-object v3
 
-    .line 990
+    .line 996
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v4
 
-    .line 991
+    .line 997
     new-instance v5, Ljava/util/ArrayList;
 
     invoke-direct {v5}, Ljava/util/ArrayList;-><init>()V
@@ -354,7 +354,7 @@
     :goto_1
     if-ge v7, v4, :cond_4
 
-    .line 993
+    .line 999
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v8
@@ -363,20 +363,20 @@
 
     goto :goto_2
 
-    .line 994
+    .line 1000
     :cond_2
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v8
 
-    .line 995
+    .line 1001
     invoke-static {p2, v0}, Lcom/android/internal/oneos/OneOSCam;->readMetadataInfo(Landroid/os/Parcel;Landroid/os/IBinder;)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object v9
 
     if-eqz v9, :cond_3
 
-    .line 996
+    .line 1002
     new-instance v10, Landroid/hardware/camera2/impl/PhysicalCaptureResultInfo;
 
     invoke-direct {v10, v8, v9}, Landroid/hardware/camera2/impl/PhysicalCaptureResultInfo;-><init>(Ljava/lang/String;Landroid/hardware/camera2/impl/CameraMetadataNative;)V
@@ -394,7 +394,7 @@
 
     return v2
 
-    .line 999
+    .line 1005
     :cond_5
     const-string p2, "result"
 
@@ -402,7 +402,7 @@
 
     invoke-static {p2, v0}, Lcom/android/internal/oneos/OneOSCam;->logOnce(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 1000
+    .line 1006
     new-array p2, v6, [Landroid/hardware/camera2/impl/PhysicalCaptureResultInfo;
 
     invoke-virtual {v5, p2}, Ljava/util/ArrayList;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
@@ -415,13 +415,13 @@
 
     return v2
 
-    .line 982
+    .line 988
     :pswitch_5
     invoke-static {p2}, Lcom/android/internal/oneos/OneOSCam;->readExtras(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CaptureResultExtras;
 
     move-result-object v0
 
-    .line 983
+    .line 989
     invoke-virtual {p2}, Landroid/os/Parcel;->readLong()J
 
     move-result-wide v3
@@ -430,24 +430,24 @@
 
     return v2
 
-    .line 979
+    .line 985
     :pswitch_6
     invoke-interface {p0}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->onDeviceIdle()V
 
     return v2
 
-    .line 972
+    .line 978
     :pswitch_7
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v1
 
-    .line 973
+    .line 979
     invoke-static {p2}, Lcom/android/internal/oneos/OneOSCam;->readExtras(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CaptureResultExtras;
 
     move-result-object p2
 
-    .line 974
+    .line 980
     new-instance v3, Ljava/lang/StringBuilder;
 
     invoke-direct {v3, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -460,12 +460,12 @@
 
     invoke-static {p3, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 975
+    .line 981
     invoke-interface {p0, v1, p2}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->onDeviceError(ILandroid/hardware/camera2/impl/CaptureResultExtras;)V
 
     return v2
 
-    .line 1017
+    .line 1023
     :goto_3
     invoke-direct {p0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -500,7 +500,7 @@
     :catchall_0
     move-exception p0
 
-    .line 1021
+    .line 1027
     new-instance p2, Ljava/lang/StringBuilder;
 
     invoke-direct {p2, p4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -535,7 +535,7 @@
 .method private static check(Landroid/os/Parcel;)V
     .locals 0
 
-    .line 556
+    .line 562
     invoke-virtual {p0}, Landroid/os/Parcel;->readException()V
 
     return-void
@@ -595,12 +595,12 @@
 .method private static dev()Landroid/os/Parcel;
     .locals 2
 
-    .line 574
+    .line 580
     invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
 
     move-result-object v0
 
-    .line 575
+    .line 581
     const-string v1, "android.hardware.camera2.ICameraDeviceUser"
 
     invoke-virtual {v0, v1}, Landroid/os/Parcel;->writeInterfaceToken(Ljava/lang/String;)V
@@ -618,7 +618,7 @@
 
     const/16 v0, 0xf
 
-    .line 954
+    .line 960
     invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v1
@@ -627,7 +627,7 @@
 
     move-result-object p0
 
-    .line 955
+    .line 961
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "createDefaultRequest("
@@ -675,7 +675,7 @@
 
     const-string v1, "createStream: "
 
-    .line 867
+    .line 873
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->dev()Landroid/os/Parcel;
 
     move-result-object v2
@@ -684,14 +684,14 @@
 
     move-result-object v3
 
-    .line 869
+    .line 875
     const-string v4, "OneOSCam"
 
     const/4 v5, 0x0
 
     if-nez p1, :cond_0
 
-    .line 870
+    .line 876
     :try_start_0
     invoke-virtual {v2, v5}, Landroid/os/Parcel;->writeInt(I)V
 
@@ -700,13 +700,13 @@
     :cond_0
     const/4 v6, 0x1
 
-    .line 872
+    .line 878
     invoke-virtual {v2, v6}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 873
+    .line 879
     invoke-static {v2, p1}, Lcom/android/internal/oneos/OneOSCam;->writeOutputConfiguration(Landroid/os/Parcel;Landroid/hardware/camera2/params/OutputConfiguration;)V
 
-    .line 875
+    .line 881
     :goto_0
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
@@ -716,15 +716,15 @@
 
     invoke-interface {p0, p1, v2, v3, v5}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 876
+    .line 882
     invoke-static {v3}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 877
+    .line 883
     invoke-virtual {v3}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
-    .line 878
+    .line 884
     new-instance p1, Ljava/lang/StringBuilder;
 
     invoke-direct {p1, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -740,10 +740,10 @@
     .catch Ljava/lang/RuntimeException; {:try_start_0 .. :try_end_0} :catch_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 884
+    .line 890
     invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
 
-    .line 885
+    .line 891
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
     return p0
@@ -756,7 +756,7 @@
     :catch_0
     move-exception p0
 
-    .line 881
+    .line 887
     :try_start_1
     new-instance p1, Ljava/lang/StringBuilder;
 
@@ -770,19 +770,19 @@
 
     invoke-static {v4, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 882
+    .line 888
     throw p0
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 884
+    .line 890
     :goto_1
     invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
 
-    .line 885
+    .line 891
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 886
+    .line 892
     throw p0
 .end method
 
@@ -796,7 +796,7 @@
 
     const/16 v0, 0x17
 
-    .line 914
+    .line 920
     invoke-static {p0, v0, p1, p2}, Lcom/android/internal/oneos/OneOSCam;->devOutput(Landroid/os/IInterface;IILandroid/hardware/camera2/params/OutputConfiguration;)V
 
     return-void
@@ -814,7 +814,7 @@
 
     const/4 v1, 0x0
 
-    .line 960
+    .line 966
     invoke-static {p0, v0, v1}, Lcom/android/internal/oneos/OneOSCam;->devMetadata(Landroid/os/IInterface;ILjava/lang/Integer;)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
@@ -830,7 +830,7 @@
         }
     .end annotation
 
-    .line 919
+    .line 925
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->dev()Landroid/os/Parcel;
 
     move-result-object v0
@@ -845,20 +845,20 @@
 
     if-nez p1, :cond_0
 
-    .line 922
+    .line 928
     :try_start_0
     invoke-virtual {v0, v3}, Landroid/os/Parcel;->writeInt(I)V
 
     goto :goto_0
 
-    .line 924
+    .line 930
     :cond_0
     invoke-virtual {v0, v2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 925
+    .line 931
     invoke-static {v0, p1}, Lcom/android/internal/oneos/OneOSCam;->writeSessionConfiguration(Landroid/os/Parcel;Landroid/hardware/camera2/params/SessionConfiguration;)V
 
-    .line 927
+    .line 933
     :goto_0
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
@@ -868,10 +868,10 @@
 
     invoke-interface {p0, p1, v0, v1, v3}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 928
+    .line 934
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 929
+    .line 935
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
@@ -885,11 +885,11 @@
     :cond_1
     move v2, v3
 
-    .line 931
+    .line 937
     :goto_1
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 932
+    .line 938
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return v2
@@ -897,13 +897,13 @@
     :catchall_0
     move-exception p0
 
-    .line 931
+    .line 937
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 932
+    .line 938
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 933
+    .line 939
     throw p0
 .end method
 
@@ -917,7 +917,7 @@
 
     const-string v0, "ICameraDeviceUser code "
 
-    .line 937
+    .line 943
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->dev()Landroid/os/Parcel;
 
     move-result-object v1
@@ -928,7 +928,7 @@
 
     if-eqz p2, :cond_0
 
-    .line 939
+    .line 945
     :try_start_0
     invoke-virtual {p2}, Ljava/lang/Integer;->intValue()I
 
@@ -936,7 +936,7 @@
 
     invoke-virtual {v1, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 940
+    .line 946
     :cond_0
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
@@ -946,10 +946,10 @@
 
     invoke-interface {p0, p1, v1, v2, p2}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 941
+    .line 947
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 942
+    .line 948
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->readTypedMetadata(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
@@ -958,10 +958,10 @@
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 948
+    .line 954
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 949
+    .line 955
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -974,7 +974,7 @@
     :catch_0
     move-exception p0
 
-    .line 946
+    .line 952
     :try_start_1
     new-instance p2, Ljava/lang/StringBuilder;
 
@@ -995,19 +995,19 @@
     :catch_1
     move-exception p0
 
-    .line 944
+    .line 950
     throw p0
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 948
+    .line 954
     :goto_0
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 949
+    .line 955
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 950
+    .line 956
     throw p0
 .end method
 
@@ -1019,7 +1019,7 @@
         }
     .end annotation
 
-    .line 890
+    .line 896
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->dev()Landroid/os/Parcel;
 
     move-result-object v0
@@ -1028,7 +1028,7 @@
 
     move-result-object v1
 
-    .line 892
+    .line 898
     :try_start_0
     invoke-virtual {v0, p2}, Landroid/os/Parcel;->writeInt(I)V
 
@@ -1036,7 +1036,7 @@
 
     if-nez p3, :cond_0
 
-    .line 894
+    .line 900
     invoke-virtual {v0, p2}, Landroid/os/Parcel;->writeInt(I)V
 
     goto :goto_0
@@ -1044,13 +1044,13 @@
     :cond_0
     const/4 v2, 0x1
 
-    .line 896
+    .line 902
     invoke-virtual {v0, v2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 897
+    .line 903
     invoke-static {v0, p3}, Lcom/android/internal/oneos/OneOSCam;->writeOutputConfiguration(Landroid/os/Parcel;Landroid/hardware/camera2/params/OutputConfiguration;)V
 
-    .line 899
+    .line 905
     :goto_0
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
@@ -1058,15 +1058,15 @@
 
     invoke-interface {p0, p1, v0, v1, p2}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 900
+    .line 906
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 902
+    .line 908
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 903
+    .line 909
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-void
@@ -1074,13 +1074,13 @@
     :catchall_0
     move-exception p0
 
-    .line 902
+    .line 908
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 903
+    .line 909
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 904
+    .line 910
     throw p0
 .end method
 
@@ -1094,7 +1094,7 @@
 
     const/16 v0, 0x16
 
-    .line 909
+    .line 915
     invoke-static {p0, v0, p1, p2}, Lcom/android/internal/oneos/OneOSCam;->devOutput(Landroid/os/IInterface;IILandroid/hardware/camera2/params/OutputConfiguration;)V
 
     return-void
@@ -1636,12 +1636,12 @@
 .method private static fmqFor(Landroid/os/IBinder;)Lcom/android/internal/oneos/OneOSCam$Fmq;
     .locals 1
 
-    .line 508
+    .line 514
     sget-object v0, Lcom/android/internal/oneos/OneOSCam;->sFmq:Ljava/util/WeakHashMap;
 
     monitor-enter v0
 
-    .line 509
+    .line 515
     :try_start_0
     invoke-virtual {v0, p0}, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -1656,7 +1656,7 @@
     :catchall_0
     move-exception p0
 
-    .line 510
+    .line 516
     monitor-exit v0
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
@@ -1902,7 +1902,7 @@
     :cond_0
     const/4 v1, -0x2
 
-    .line 1030
+    .line 1036
     :try_start_0
     const-string v0, "android.hardware.ICameraServiceListener"
 
@@ -1910,18 +1910,18 @@
 
     packed-switch p1, :pswitch_data_0
 
-    .line 1082
+    .line 1088
     new-instance p0, Ljava/lang/StringBuilder;
 
     goto/16 :goto_0
 
-    .line 1074
+    .line 1080
     :pswitch_0
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v3
 
-    .line 1075
+    .line 1081
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v4
@@ -1930,12 +1930,12 @@
 
     move-result v5
 
-    .line 1076
+    .line 1082
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v6
 
-    .line 1077
+    .line 1083
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v7
@@ -1946,7 +1946,7 @@
 
     move-object v2, p0
 
-    .line 1078
+    .line 1084
     invoke-interface/range {v2 .. v8}, Landroid/hardware/ICameraServiceListener;->onCameraDeviceStateChanged(Ljava/lang/String;IILjava/lang/String;II)V
 
     return v1
@@ -1954,12 +1954,12 @@
     :pswitch_1
     move-object v2, p0
 
-    .line 1069
+    .line 1075
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p0
 
-    .line 1070
+    .line 1076
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -1975,17 +1975,17 @@
     :pswitch_3
     move-object v2, p0
 
-    .line 1061
+    .line 1067
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p0
 
-    .line 1062
+    .line 1068
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p4
 
-    .line 1063
+    .line 1069
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -2000,7 +2000,7 @@
     :pswitch_4
     move-object v2, p0
 
-    .line 1058
+    .line 1064
     invoke-interface {v2}, Landroid/hardware/ICameraServiceListener;->onCameraAccessPrioritiesChanged()V
 
     return v1
@@ -2008,17 +2008,17 @@
     :pswitch_5
     move-object v2, p0
 
-    .line 1052
+    .line 1058
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p0
 
-    .line 1053
+    .line 1059
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p4
 
-    .line 1054
+    .line 1060
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -2033,17 +2033,17 @@
     :pswitch_6
     move-object v2, p0
 
-    .line 1046
+    .line 1052
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
-    .line 1047
+    .line 1053
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p4
 
-    .line 1048
+    .line 1054
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -2058,22 +2058,22 @@
     :pswitch_7
     move-object v2, p0
 
-    .line 1039
+    .line 1045
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
-    .line 1040
+    .line 1046
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p4
 
-    .line 1041
+    .line 1047
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 1042
+    .line 1048
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -2088,17 +2088,17 @@
     :pswitch_8
     move-object v2, p0
 
-    .line 1033
+    .line 1039
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
-    .line 1034
+    .line 1040
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object p4
 
-    .line 1035
+    .line 1041
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result p2
@@ -2110,7 +2110,7 @@
     :cond_6
     return v1
 
-    .line 1082
+    .line 1088
     :goto_0
     invoke-direct {p0, p4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -2147,7 +2147,7 @@
 
     move-object p0, v0
 
-    .line 1086
+    .line 1092
     new-instance p2, Ljava/lang/StringBuilder;
 
     invoke-direct {p2, p3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -2185,12 +2185,12 @@
 .method static logOnce(Ljava/lang/String;Ljava/lang/String;)V
     .locals 3
 
-    .line 547
+    .line 553
     sget-object v0, Lcom/android/internal/oneos/OneOSCam;->sOnce:Ljava/util/HashMap;
 
     monitor-enter v0
 
-    .line 548
+    .line 554
     :try_start_0
     invoke-virtual {v0, p0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -2204,7 +2204,7 @@
 
     goto :goto_0
 
-    .line 549
+    .line 555
     :cond_0
     invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
 
@@ -2212,7 +2212,7 @@
 
     add-int/2addr v2, v1
 
-    .line 550
+    .line 556
     :goto_0
     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
@@ -2220,7 +2220,7 @@
 
     invoke-virtual {v0, p0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 551
+    .line 557
     monitor-exit v0
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
@@ -2237,7 +2237,7 @@
 
     if-eq v2, p0, :cond_2
 
-    .line 552
+    .line 558
     rem-int/lit16 p0, v2, 0x3e8
 
     if-nez p0, :cond_1
@@ -2278,7 +2278,7 @@
     :catchall_0
     move-exception p0
 
-    .line 551
+    .line 557
     :try_start_1
     monitor-exit v0
     :try_end_1
@@ -2288,7 +2288,7 @@
 .end method
 
 .method static metadataFromBytes([BI)Landroid/hardware/camera2/impl/CameraMetadataNative;
-    .locals 4
+    .locals 6
 
     const-string v0, "metadata from One UI 9 ("
 
@@ -2303,18 +2303,37 @@
 
     move-result-object p1
 
-    .line 384
-    invoke-static {v1, p1}, Lcom/android/internal/oneos/OneOSCam;->writeBlob(Landroid/os/Parcel;[B)V
-
-    const/4 p1, 0x0
-
-    .line 385
-    invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeInt(I)V
-
-    .line 386
-    invoke-virtual {v1, p1}, Landroid/os/Parcel;->setDataPosition(I)V
+    const/4 v2, 0x0
 
     .line 387
+    invoke-static {p1, v2}, Lcom/android/internal/oneos/OneOSCam;->u32([BI)I
+
+    move-result v3
+
+    add-int/lit8 v4, v3, 0x8
+
+    .line 388
+    new-array v4, v4, [B
+
+    .line 389
+    array-length v5, p1
+
+    invoke-static {v3, v5}, Ljava/lang/Math;->min(II)I
+
+    move-result v3
+
+    invoke-static {p1, v2, v4, v2, v3}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+
+    .line 390
+    invoke-static {v1, v4}, Lcom/android/internal/oneos/OneOSCam;->writeBlob(Landroid/os/Parcel;[B)V
+
+    .line 391
+    invoke-virtual {v1, v2}, Landroid/os/Parcel;->writeInt(I)V
+
+    .line 392
+    invoke-virtual {v1, v2}, Landroid/os/Parcel;->setDataPosition(I)V
+
+    .line 393
     sget-object p1, Landroid/hardware/camera2/impl/CameraMetadataNative;->CREATOR:Landroid/os/Parcelable$Creator;
 
     invoke-interface {p1, v1}, Landroid/os/Parcelable$Creator;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
@@ -2326,7 +2345,7 @@
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 392
+    .line 398
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return-object p1
@@ -2339,7 +2358,7 @@
     :catch_0
     move-exception p1
 
-    .line 389
+    .line 395
     :try_start_1
     const-string v2, "OneOSCam"
 
@@ -2361,14 +2380,14 @@
 
     invoke-static {v2, p0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 390
+    .line 396
     new-instance p0, Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     invoke-direct {p0}, Landroid/hardware/camera2/impl/CameraMetadataNative;-><init>()V
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 392
+    .line 398
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -2376,7 +2395,7 @@
     :goto_0
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 393
+    .line 399
     throw p0
 .end method
 
@@ -2532,7 +2551,7 @@
 .method static readExtras(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CaptureResultExtras;
     .locals 5
 
-    .line 530
+    .line 536
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v0
@@ -2543,7 +2562,7 @@
 
     return-object p0
 
-    .line 531
+    .line 537
     :cond_0
     sget-object v0, Landroid/hardware/camera2/impl/CaptureResultExtras;->CREATOR:Landroid/os/Parcelable$Creator;
 
@@ -2553,13 +2572,13 @@
 
     check-cast v0, Landroid/hardware/camera2/impl/CaptureResultExtras;
 
-    .line 532
+    .line 538
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
-    .line 533
+    .line 539
     invoke-virtual {p0}, Landroid/os/Parcel;->readLong()J
 
-    .line 534
+    .line 540
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v1
@@ -2569,7 +2588,7 @@
     :goto_0
     if-ge v2, v1, :cond_2
 
-    .line 536
+    .line 542
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v3
@@ -2578,13 +2597,13 @@
 
     goto :goto_1
 
-    .line 537
+    .line 543
     :cond_1
     invoke-virtual {p0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v3
 
-    .line 538
+    .line 544
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v4
@@ -2610,49 +2629,49 @@
         }
     .end annotation
 
-    .line 398
+    .line 404
     invoke-virtual {p0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v0
 
-    .line 399
+    .line 405
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v1
 
     if-nez v1, :cond_0
 
-    .line 400
+    .line 406
     new-instance p0, Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     invoke-direct {p0}, Landroid/hardware/camera2/impl/CameraMetadataNative;-><init>()V
 
     return-object p0
 
-    .line 401
+    .line 407
     :cond_0
     invoke-virtual {p0, v0}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 402
+    .line 408
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->readBlob(Landroid/os/Parcel;)[B
 
     move-result-object v0
 
-    .line 403
+    .line 409
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
     if-eqz v0, :cond_1
 
-    .line 405
+    .line 411
     invoke-static {v0, p0}, Lcom/android/internal/oneos/OneOSCam;->metadataFromBytes([BI)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
 
     return-object p0
 
-    .line 404
+    .line 410
     :cond_1
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2671,7 +2690,7 @@
         }
     .end annotation
 
-    .line 515
+    .line 521
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v0
@@ -2680,7 +2699,7 @@
 
     if-ne v0, v1, :cond_0
 
-    .line 516
+    .line 522
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->readTypedMetadata(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
@@ -2690,12 +2709,12 @@
     :cond_0
     if-nez v0, :cond_3
 
-    .line 518
+    .line 524
     invoke-virtual {p0}, Landroid/os/Parcel;->readLong()J
 
     move-result-wide v0
 
-    .line 519
+    .line 525
     invoke-static {p1}, Lcom/android/internal/oneos/OneOSCam;->fmqFor(Landroid/os/IBinder;)Lcom/android/internal/oneos/OneOSCam$Fmq;
 
     move-result-object p0
@@ -2704,7 +2723,7 @@
 
     if-nez p0, :cond_1
 
-    .line 521
+    .line 527
     new-instance p0, Ljava/lang/StringBuilder;
 
     const-string v2, "result metadata in an FMQ the guest has not mapped ("
@@ -2727,7 +2746,7 @@
 
     return-object p1
 
-    .line 524
+    .line 530
     :cond_1
     invoke-virtual {p0, v0, v1}, Lcom/android/internal/oneos/OneOSCam$Fmq;->read(J)[B
 
@@ -2740,14 +2759,14 @@
     :cond_2
     const/4 p1, 0x0
 
-    .line 525
+    .line 531
     invoke-static {p0, p1}, Lcom/android/internal/oneos/OneOSCam;->metadataFromBytes([BI)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
 
     return-object p0
 
-    .line 517
+    .line 523
     :cond_3
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2776,7 +2795,7 @@
         }
     .end annotation
 
-    .line 409
+    .line 415
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v0
@@ -2809,12 +2828,12 @@
 .method private static svc()Landroid/os/Parcel;
     .locals 2
 
-    .line 568
+    .line 574
     invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
 
     move-result-object v0
 
-    .line 569
+    .line 575
     const-string v1, "android.hardware.ICameraService"
 
     invoke-virtual {v0, v1}, Landroid/os/Parcel;->writeInterfaceToken(Ljava/lang/String;)V
@@ -2830,7 +2849,7 @@
         }
     .end annotation
 
-    .line 688
+    .line 694
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -2847,7 +2866,7 @@
 
     goto :goto_0
 
-    .line 690
+    .line 696
     :cond_0
     :try_start_0
     invoke-interface {p1}, Landroid/hardware/ICameraServiceListener;->asBinder()Landroid/os/IBinder;
@@ -2857,7 +2876,7 @@
     :goto_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
 
-    .line 691
+    .line 697
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -2868,10 +2887,10 @@
 
     invoke-interface {p0, p1, v0, v1, v3}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 692
+    .line 698
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 693
+    .line 699
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
@@ -2882,22 +2901,22 @@
 
     if-gez p0, :cond_1
 
-    .line 712
+    .line 718
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 713
+    .line 719
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-object v2
 
-    .line 695
+    .line 701
     :cond_1
     :try_start_1
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 696
+    .line 702
     new-instance v2, Ljava/lang/StringBuilder;
 
     invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
@@ -2907,7 +2926,7 @@
     :goto_1
     if-ge v4, p0, :cond_4
 
-    .line 698
+    .line 704
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result v5
@@ -2916,7 +2935,7 @@
 
     goto :goto_2
 
-    .line 699
+    .line 705
     :cond_2
     sget-object v5, Landroid/hardware/CameraStatus;->CREATOR:Landroid/os/Parcelable$Creator;
 
@@ -2926,7 +2945,7 @@
 
     check-cast v5, Landroid/hardware/CameraStatus;
 
-    .line 700
+    .line 706
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result v6
@@ -2935,13 +2954,13 @@
 
     goto :goto_2
 
-    .line 702
+    .line 708
     :cond_3
     invoke-virtual {p1, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
     const/16 v6, 0x20
 
-    .line 703
+    .line 709
     invoke-virtual {v2, v6}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
 
     const-string v6, "cameraId"
@@ -2969,7 +2988,7 @@
 
     goto :goto_1
 
-    .line 705
+    .line 711
     :cond_4
     const-string p0, "OneOSCam"
 
@@ -2999,7 +3018,7 @@
 
     invoke-static {p0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 706
+    .line 712
     new-array p0, v3, [Landroid/hardware/CameraStatus;
 
     invoke-virtual {p1, p0}, Ljava/util/ArrayList;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
@@ -3012,10 +3031,10 @@
     .catch Ljava/lang/RuntimeException; {:try_start_1 .. :try_end_1} :catch_0
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 712
+    .line 718
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 713
+    .line 719
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -3028,7 +3047,7 @@
     :catch_0
     move-exception p0
 
-    .line 710
+    .line 716
     :try_start_2
     const-string p1, "addListener"
 
@@ -3041,19 +3060,19 @@
     :catch_1
     move-exception p0
 
-    .line 708
+    .line 714
     throw p0
     :try_end_2
     .catchall {:try_start_2 .. :try_end_2} :catchall_0
 
-    .line 712
+    .line 718
     :goto_3
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 713
+    .line 719
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 714
+    .line 720
     throw p0
 .end method
 
@@ -3067,7 +3086,7 @@
 
     const-string v0, "connect (API 1) camera "
 
-    .line 618
+    .line 624
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v1
@@ -3084,7 +3103,7 @@
 
     goto :goto_0
 
-    .line 620
+    .line 626
     :cond_0
     :try_start_0
     invoke-interface {p1}, Landroid/hardware/ICameraClient;->asBinder()Landroid/os/IBinder;
@@ -3094,27 +3113,27 @@
     :goto_0
     invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
 
-    .line 621
+    .line 627
     invoke-virtual {v1, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 622
+    .line 628
     invoke-virtual {v1, p6}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 623
+    .line 629
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->writeCompat(Landroid/os/Parcel;)V
 
     const/4 p1, 0x0
 
-    .line 624
+    .line 630
     invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 625
+    .line 631
     invoke-static {v1, p3, v3, p4, p5}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;Ljava/lang/String;Ljava/lang/String;II)V
 
-    .line 626
+    .line 632
     invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 627
+    .line 633
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -3123,10 +3142,10 @@
 
     invoke-interface {p0, p4, v1, v2, p1}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 628
+    .line 634
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 629
+    .line 635
     const-string p0, "OneOSCam"
 
     new-instance p1, Ljava/lang/StringBuilder;
@@ -3151,7 +3170,7 @@
 
     invoke-static {p0, p1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 630
+    .line 636
     invoke-virtual {v2}, Landroid/os/Parcel;->readStrongBinder()Landroid/os/IBinder;
 
     move-result-object p0
@@ -3162,10 +3181,10 @@
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 632
+    .line 638
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 633
+    .line 639
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -3173,13 +3192,13 @@
     :catchall_0
     move-exception p0
 
-    .line 632
+    .line 638
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 633
+    .line 639
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 634
+    .line 640
     throw p0
 .end method
 
@@ -3197,7 +3216,7 @@
 
     const-string v2, "connectDevice camera "
 
-    .line 640
+    .line 646
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v3
@@ -3212,7 +3231,7 @@
 
     goto :goto_0
 
-    .line 643
+    .line 649
     :cond_0
     :try_start_0
     invoke-interface {p1}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->asBinder()Landroid/os/IBinder;
@@ -3222,32 +3241,32 @@
     :goto_0
     invoke-virtual {v3, v5}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
 
-    .line 644
+    .line 650
     invoke-virtual {v3, p2}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 645
+    .line 651
     invoke-virtual {v3, p6}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 646
+    .line 652
     invoke-virtual {v3, p7}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 647
+    .line 653
     invoke-static {v3}, Lcom/android/internal/oneos/OneOSCam;->writeCompat(Landroid/os/Parcel;)V
 
     const/4 p6, -0x1
 
-    .line 648
+    .line 654
     invoke-static {v3, p3, p4, p5, p6}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;Ljava/lang/String;Ljava/lang/String;II)V
 
     const/4 p4, 0x0
 
-    .line 649
+    .line 655
     invoke-virtual {v3, p4}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 650
+    .line 656
     invoke-virtual {v3, p4}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 651
+    .line 657
     const-string p6, "OneOSCam"
 
     new-instance v5, Ljava/lang/StringBuilder;
@@ -3284,7 +3303,7 @@
 
     invoke-static {p6, p3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 653
+    .line 659
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -3293,10 +3312,10 @@
 
     invoke-interface {p0, p3, v3, v4, p4}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 654
+    .line 660
     invoke-static {v4}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 655
+    .line 661
     invoke-virtual {v4}, Landroid/os/Parcel;->readStrongBinder()Landroid/os/IBinder;
 
     move-result-object p0
@@ -3304,17 +3323,17 @@
     .catch Ljava/lang/RuntimeException; {:try_start_0 .. :try_end_0} :catch_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_3
 
-    .line 660
+    .line 666
     invoke-virtual {v4}, Landroid/os/Parcel;->recycle()V
 
-    .line 661
+    .line 667
     invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
 
     if-eqz p0, :cond_2
 
     if-eqz p1, :cond_2
 
-    .line 664
+    .line 670
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->dev()Landroid/os/Parcel;
 
     move-result-object p3
@@ -3325,33 +3344,33 @@
 
     const/16 p6, 0x18
 
-    .line 666
+    .line 672
     :try_start_1
     invoke-interface {p0, p6, p3, p5, p4}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 667
+    .line 673
     invoke-static {p5}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 668
+    .line 674
     invoke-virtual {p5}, Landroid/os/Parcel;->readInt()I
 
     move-result p4
 
     if-eqz p4, :cond_1
 
-    .line 669
+    .line 675
     invoke-static {p5}, Lcom/android/internal/oneos/OneOSCam$Fmq;->parse(Landroid/os/Parcel;)Lcom/android/internal/oneos/OneOSCam$Fmq;
 
     move-result-object p4
 
-    .line 670
+    .line 676
     sget-object p6, Lcom/android/internal/oneos/OneOSCam;->sFmq:Ljava/util/WeakHashMap;
 
     monitor-enter p6
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_1
 
-    .line 671
+    .line 677
     :try_start_2
     invoke-interface {p1}, Landroid/hardware/camera2/ICameraDeviceCallbacks;->asBinder()Landroid/os/IBinder;
 
@@ -3359,7 +3378,7 @@
 
     invoke-virtual {p6, p1, p4}, Ljava/util/WeakHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 672
+    .line 678
     monitor-exit p6
 
     goto :goto_1
@@ -3374,7 +3393,7 @@
     :try_start_3
     throw p1
 
-    .line 674
+    .line 680
     :cond_1
     const-string p1, "OneOSCam"
 
@@ -3401,7 +3420,7 @@
     :catchall_1
     move-exception p1
 
-    .line 677
+    .line 683
     :try_start_4
     const-string p4, "OneOSCam"
 
@@ -3427,11 +3446,11 @@
     :try_end_4
     .catchall {:try_start_4 .. :try_end_4} :catchall_2
 
-    .line 679
+    .line 685
     :goto_1
     invoke-virtual {p5}, Landroid/os/Parcel;->recycle()V
 
-    .line 680
+    .line 686
     invoke-virtual {p3}, Landroid/os/Parcel;->recycle()V
 
     goto :goto_2
@@ -3439,16 +3458,16 @@
     :catchall_2
     move-exception p0
 
-    .line 679
+    .line 685
     invoke-virtual {p5}, Landroid/os/Parcel;->recycle()V
 
-    .line 680
+    .line 686
     invoke-virtual {p3}, Landroid/os/Parcel;->recycle()V
 
-    .line 681
+    .line 687
     throw p0
 
-    .line 683
+    .line 689
     :cond_2
     :goto_2
     const-string p1, "OneOSCam"
@@ -3483,7 +3502,7 @@
 
     invoke-static {p1, p2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 684
+    .line 690
     invoke-static {p0}, Landroid/hardware/camera2/ICameraDeviceUser$Stub;->asInterface(Landroid/os/IBinder;)Landroid/hardware/camera2/ICameraDeviceUser;
 
     move-result-object p0
@@ -3498,7 +3517,7 @@
     :catch_0
     move-exception p0
 
-    .line 657
+    .line 663
     :try_start_5
     const-string p1, "OneOSCam"
 
@@ -3520,19 +3539,19 @@
 
     invoke-static {p1, p2}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 658
+    .line 664
     throw p0
     :try_end_5
     .catchall {:try_start_5 .. :try_end_5} :catchall_3
 
-    .line 660
+    .line 666
     :goto_4
     invoke-virtual {v4}, Landroid/os/Parcel;->recycle()V
 
-    .line 661
+    .line 667
     invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
 
-    .line 662
+    .line 668
     throw p0
 .end method
 
@@ -3546,7 +3565,7 @@
 
     const-string v0, "getCameraCharacteristics("
 
-    .line 788
+    .line 794
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v1
@@ -3555,25 +3574,25 @@
 
     move-result-object v2
 
-    .line 790
+    .line 796
     :try_start_0
     invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 791
+    .line 797
     invoke-virtual {v1, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 792
+    .line 798
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->writeCompat(Landroid/os/Parcel;)V
 
-    .line 793
+    .line 799
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 p2, 0x0
 
-    .line 794
+    .line 800
     invoke-virtual {v1, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 795
+    .line 801
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -3582,15 +3601,15 @@
 
     invoke-interface {p0, v3, v1, v2, p2}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 796
+    .line 802
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 797
+    .line 803
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->readTypedMetadata(Landroid/os/Parcel;)Landroid/hardware/camera2/impl/CameraMetadataNative;
 
     move-result-object p0
 
-    .line 798
+    .line 804
     const-string p2, "OneOSCam"
 
     new-instance v3, Ljava/lang/StringBuilder;
@@ -3625,10 +3644,10 @@
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 805
+    .line 811
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 806
+    .line 812
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -3641,7 +3660,7 @@
     :catch_0
     move-exception p0
 
-    .line 803
+    .line 809
     :try_start_1
     new-instance p2, Ljava/lang/StringBuilder;
 
@@ -3666,19 +3685,19 @@
     :catch_1
     move-exception p0
 
-    .line 801
+    .line 807
     throw p0
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 805
+    .line 811
     :goto_1
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 806
+    .line 812
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 807
+    .line 813
     throw p0
 .end method
 
@@ -3690,7 +3709,7 @@
         }
     .end annotation
 
-    .line 599
+    .line 605
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -3699,22 +3718,22 @@
 
     move-result-object v1
 
-    .line 601
+    .line 607
     :try_start_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 602
+    .line 608
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeCompat(Landroid/os/Parcel;)V
 
-    .line 603
+    .line 609
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 p1, 0x0
 
-    .line 604
+    .line 610
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 605
+    .line 611
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -3723,10 +3742,10 @@
 
     invoke-interface {p0, v2, v0, v1, p1}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 606
+    .line 612
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 607
+    .line 613
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
@@ -3749,11 +3768,11 @@
     :cond_0
     const/4 p0, 0x0
 
-    .line 611
+    .line 617
     :goto_0
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 612
+    .line 618
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -3766,7 +3785,7 @@
     :catch_0
     move-exception p0
 
-    .line 609
+    .line 615
     :try_start_1
     const-string p1, "getCameraInfo"
 
@@ -3778,14 +3797,14 @@
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 611
+    .line 617
     :goto_1
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 612
+    .line 618
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 613
+    .line 619
     throw p0
 .end method
 
@@ -3797,7 +3816,7 @@
         }
     .end annotation
 
-    .line 719
+    .line 725
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -3810,7 +3829,7 @@
 
     move-result-object v2
 
-    .line 721
+    .line 727
     :try_start_0
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
@@ -3822,10 +3841,10 @@
 
     invoke-interface {p0, v3, v0, v1, v4}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 722
+    .line 728
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 723
+    .line 729
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
@@ -3836,27 +3855,27 @@
 
     if-gez p0, :cond_0
 
-    .line 750
+    .line 756
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 751
+    .line 757
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 752
+    .line 758
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     const/4 p0, 0x0
 
     return-object p0
 
-    .line 725
+    .line 731
     :cond_0
     :try_start_1
     new-instance v3, Ljava/util/ArrayList;
 
     invoke-direct {v3}, Ljava/util/ArrayList;-><init>()V
 
-    .line 726
+    .line 732
     new-instance v5, Ljava/lang/StringBuilder;
 
     invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
@@ -3866,7 +3885,7 @@
     :goto_0
     if-ge v6, p0, :cond_5
 
-    .line 728
+    .line 734
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result v7
@@ -3875,13 +3894,13 @@
 
     goto :goto_3
 
-    .line 729
+    .line 735
     :cond_1
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result v7
 
-    .line 730
+    .line 736
     new-instance v8, Ljava/util/ArrayList;
 
     invoke-direct {v8}, Ljava/util/ArrayList;-><init>()V
@@ -3891,12 +3910,12 @@
     :goto_1
     if-ge v9, v7, :cond_3
 
-    .line 732
+    .line 738
     invoke-virtual {v1}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v10
 
-    .line 733
+    .line 739
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result v11
@@ -3910,21 +3929,21 @@
 
     goto :goto_1
 
-    .line 735
+    .line 741
     :cond_3
     invoke-virtual {v2, v4}, Landroid/os/Parcel;->setDataSize(I)V
 
-    .line 736
+    .line 742
     invoke-virtual {v2, v4}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 737
+    .line 743
     invoke-virtual {v8}, Ljava/util/ArrayList;->size()I
 
     move-result v7
 
     invoke-virtual {v2, v7}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 738
+    .line 744
     invoke-virtual {v8}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
 
     move-result-object v7
@@ -3946,11 +3965,11 @@
 
     goto :goto_2
 
-    .line 739
+    .line 745
     :cond_4
     invoke-virtual {v2, v4}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 740
+    .line 746
     sget-object v7, Landroid/hardware/camera2/utils/ConcurrentCameraIdCombination;->CREATOR:Landroid/os/Parcelable$Creator;
 
     invoke-interface {v7, v2}, Landroid/os/Parcelable$Creator;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;
@@ -3963,7 +3982,7 @@
 
     const/16 v7, 0x20
 
-    .line 741
+    .line 747
     invoke-virtual {v5, v7}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
 
     invoke-virtual {v5, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
@@ -3973,7 +3992,7 @@
 
     goto :goto_0
 
-    .line 743
+    .line 749
     :cond_5
     const-string p0, "OneOSCam"
 
@@ -4003,7 +4022,7 @@
 
     invoke-static {p0, v5}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 744
+    .line 750
     new-array p0, v4, [Landroid/hardware/camera2/utils/ConcurrentCameraIdCombination;
 
     invoke-virtual {v3, p0}, Ljava/util/ArrayList;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
@@ -4016,13 +4035,13 @@
     .catch Ljava/lang/RuntimeException; {:try_start_1 .. :try_end_1} :catch_0
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 750
+    .line 756
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 751
+    .line 757
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 752
+    .line 758
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-object p0
@@ -4035,7 +4054,7 @@
     :catch_0
     move-exception p0
 
-    .line 748
+    .line 754
     :try_start_2
     const-string v3, "getConcurrentCameraIds"
 
@@ -4048,22 +4067,22 @@
     :catch_1
     move-exception p0
 
-    .line 746
+    .line 752
     throw p0
     :try_end_2
     .catchall {:try_start_2 .. :try_end_2} :catchall_0
 
-    .line 750
+    .line 756
     :goto_4
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 751
+    .line 757
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 752
+    .line 758
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 753
+    .line 759
     throw p0
 .end method
 
@@ -4077,7 +4096,7 @@
 
     const-string v0, "getNumberOfCameras("
 
-    .line 582
+    .line 588
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v1
@@ -4086,19 +4105,19 @@
 
     move-result-object v2
 
-    .line 584
+    .line 590
     :try_start_0
     invoke-virtual {v1, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 585
+    .line 591
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 v3, 0x0
 
-    .line 586
+    .line 592
     invoke-virtual {v1, v3}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 587
+    .line 593
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -4107,15 +4126,15 @@
 
     invoke-interface {p0, v4, v1, v2, v3}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 588
+    .line 594
     invoke-static {v2}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 589
+    .line 595
     invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
 
-    .line 590
+    .line 596
     const-string v3, "OneOSCam"
 
     new-instance v4, Ljava/lang/StringBuilder;
@@ -4138,10 +4157,10 @@
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 593
+    .line 599
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 594
+    .line 600
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
     return p0
@@ -4149,13 +4168,13 @@
     :catchall_0
     move-exception p0
 
-    .line 593
+    .line 599
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 594
+    .line 600
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 595
+    .line 601
     throw p0
 .end method
 
@@ -4167,7 +4186,7 @@
         }
     .end annotation
 
-    .line 850
+    .line 856
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -4176,19 +4195,19 @@
 
     move-result-object v1
 
-    .line 852
+    .line 858
     :try_start_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 853
+    .line 859
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 p1, 0x0
 
-    .line 854
+    .line 860
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 855
+    .line 861
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -4197,20 +4216,20 @@
 
     invoke-interface {p0, v2, v0, v1, p1}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 856
+    .line 862
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 857
+    .line 863
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 859
+    .line 865
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 860
+    .line 866
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return p0
@@ -4218,13 +4237,13 @@
     :catchall_0
     move-exception p0
 
-    .line 859
+    .line 865
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 860
+    .line 866
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 861
+    .line 867
     throw p0
 .end method
 
@@ -4236,7 +4255,7 @@
         }
     .end annotation
 
-    .line 758
+    .line 764
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -4253,19 +4272,19 @@
 
     const/4 p1, -0x1
 
-    .line 761
+    .line 767
     :try_start_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
     goto :goto_2
 
-    .line 763
+    .line 769
     :cond_0
     array-length v4, p1
 
     invoke-virtual {v0, v4}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 764
+    .line 770
     array-length v4, p1
 
     move v5, v3
@@ -4277,23 +4296,23 @@
 
     if-nez v6, :cond_1
 
-    .line 766
+    .line 772
     invoke-virtual {v0, v3}, Landroid/os/Parcel;->writeInt(I)V
 
     goto :goto_1
 
-    .line 769
+    .line 775
     :cond_1
     invoke-virtual {v0, v2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 770
+    .line 776
     invoke-virtual {v6}, Landroid/hardware/camera2/utils/CameraIdAndSessionConfiguration;->getCameraId()Ljava/lang/String;
 
     move-result-object v7
 
     invoke-virtual {v0, v7}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 771
+    .line 777
     invoke-virtual {v6}, Landroid/hardware/camera2/utils/CameraIdAndSessionConfiguration;->getSessionConfiguration()Landroid/hardware/camera2/params/SessionConfiguration;
 
     move-result-object v6
@@ -4305,18 +4324,18 @@
 
     goto :goto_0
 
-    .line 774
+    .line 780
     :cond_2
     :goto_2
     invoke-virtual {v0, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 775
+    .line 781
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
-    .line 776
+    .line 782
     invoke-virtual {v0, v3}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 777
+    .line 783
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -4325,10 +4344,10 @@
 
     invoke-interface {p0, p1, v0, v1, v3}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 778
+    .line 784
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
 
-    .line 779
+    .line 785
     invoke-virtual {v1}, Landroid/os/Parcel;->readInt()I
 
     move-result p0
@@ -4342,11 +4361,11 @@
     :cond_3
     move v2, v3
 
-    .line 781
+    .line 787
     :goto_3
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 782
+    .line 788
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return v2
@@ -4354,13 +4373,13 @@
     :catchall_0
     move-exception p0
 
-    .line 781
+    .line 787
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 782
+    .line 788
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 783
+    .line 789
     throw p0
 .end method
 
@@ -4372,7 +4391,7 @@
         }
     .end annotation
 
-    .line 817
+    .line 823
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -4381,25 +4400,25 @@
 
     move-result-object v1
 
-    .line 819
+    .line 825
     :try_start_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 820
+    .line 826
     invoke-virtual {v0, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 821
+    .line 827
     invoke-virtual {v0, p3}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
 
-    .line 822
+    .line 828
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 p1, 0x0
 
-    .line 823
+    .line 829
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 824
+    .line 830
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -4408,15 +4427,15 @@
 
     invoke-interface {p0, p2, v0, v1, p1}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 825
+    .line 831
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 827
+    .line 833
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 828
+    .line 834
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-void
@@ -4424,13 +4443,13 @@
     :catchall_0
     move-exception p0
 
-    .line 827
+    .line 833
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 828
+    .line 834
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 829
+    .line 835
     throw p0
 .end method
 
@@ -4450,7 +4469,7 @@
         }
     .end annotation
 
-    .line 834
+    .line 840
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam;->svc()Landroid/os/Parcel;
 
     move-result-object v0
@@ -4459,25 +4478,25 @@
 
     move-result-object v1
 
-    .line 836
+    .line 842
     :try_start_0
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
 
-    .line 837
+    .line 843
     invoke-virtual {v0, p2}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 838
+    .line 844
     invoke-virtual {v0, p3}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
 
-    .line 839
+    .line 845
     invoke-static {v0}, Lcom/android/internal/oneos/OneOSCam;->writeAttribution(Landroid/os/Parcel;)V
 
     const/4 p1, 0x0
 
-    .line 840
+    .line 846
     invoke-virtual {v0, p1}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 841
+    .line 847
     invoke-static {p0}, Lcom/android/internal/oneos/OneOSCam;->remote(Landroid/os/IInterface;)Landroid/os/IBinder;
 
     move-result-object p0
@@ -4486,15 +4505,15 @@
 
     invoke-interface {p0, p2, v0, v1, p1}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
-    .line 842
+    .line 848
     invoke-static {v1}, Lcom/android/internal/oneos/OneOSCam;->check(Landroid/os/Parcel;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 844
+    .line 850
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 845
+    .line 851
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
     return-void
@@ -4502,13 +4521,13 @@
     :catchall_0
     move-exception p0
 
-    .line 844
+    .line 850
     invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
 
-    .line 845
+    .line 851
     invoke-virtual {v0}, Landroid/os/Parcel;->recycle()V
 
-    .line 846
+    .line 852
     throw p0
 .end method
 
@@ -4643,7 +4662,7 @@
 .method static unreadable(Ljava/lang/String;Ljava/lang/Throwable;)Landroid/os/RemoteException;
     .locals 3
 
-    .line 561
+    .line 567
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
@@ -4662,7 +4681,7 @@
 
     invoke-static {v1, v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 562
+    .line 568
     new-instance v0, Landroid/os/RemoteException;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -4685,7 +4704,7 @@
 
     invoke-direct {v0, p0}, Landroid/os/RemoteException;-><init>(Ljava/lang/String;)V
 
-    .line 563
+    .line 569
     invoke-virtual {v0, p1}, Landroid/os/RemoteException;->initCause(Ljava/lang/Throwable;)Ljava/lang/Throwable;
 
     return-object v0

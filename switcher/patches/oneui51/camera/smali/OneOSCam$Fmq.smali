@@ -38,19 +38,19 @@
 .method constructor <init>(JJJJ)V
     .locals 0
 
-    .line 417
+    .line 423
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 418
+    .line 424
     iput-wide p1, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->readPtr:J
 
-    .line 419
+    .line 425
     iput-wide p3, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->writePtr:J
 
-    .line 420
+    .line 426
     iput-wide p5, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->data:J
 
-    .line 421
+    .line 427
     iput-wide p7, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->capacity:J
 
     return-void
@@ -64,14 +64,14 @@
         }
     .end annotation
 
-    .line 427
+    .line 433
     sget-object v0, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekLong:Ljava/lang/reflect/Method;
 
     if-eqz v0, :cond_0
 
     return-void
 
-    .line 428
+    .line 434
     :cond_0
     const-string v0, "libcore.io.Memory"
 
@@ -81,7 +81,7 @@
 
     const/4 v1, 0x2
 
-    .line 429
+    .line 435
     new-array v2, v1, [Ljava/lang/Class;
 
     sget-object v3, Ljava/lang/Long;->TYPE:Ljava/lang/Class;
@@ -106,7 +106,7 @@
 
     const/4 v2, 0x3
 
-    .line 430
+    .line 436
     new-array v3, v2, [Ljava/lang/Class;
 
     sget-object v6, Ljava/lang/Long;->TYPE:Ljava/lang/Class;
@@ -131,7 +131,7 @@
 
     const/4 v3, 0x4
 
-    .line 431
+    .line 437
     new-array v6, v3, [Ljava/lang/Class;
 
     sget-object v7, Ljava/lang/Long;->TYPE:Ljava/lang/Class;
@@ -158,7 +158,7 @@
 
     sput-object v0, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekBytes:Ljava/lang/reflect/Method;
 
-    .line 432
+    .line 438
     const-string v0, "android.system.Os"
 
     invoke-static {v0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
@@ -220,7 +220,7 @@
 
     sub-long/2addr p1, v0
 
-    .line 440
+    .line 446
     sget-object v2, Lcom/android/internal/oneos/OneOSCam$Fmq;->sMmap:Ljava/lang/reflect/Method;
 
     const-wide/16 v3, 0x0
@@ -247,7 +247,7 @@
 
     sget p3, Landroid/system/OsConstants;->MAP_SHARED:I
 
-    .line 441
+    .line 447
     invoke-static {p3}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v8
@@ -264,7 +264,7 @@
 
     const/4 p3, 0x0
 
-    .line 440
+    .line 446
     invoke-virtual {v2, p3, p0}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
@@ -290,37 +290,37 @@
 
     move-object/from16 v0, p0
 
-    .line 463
+    .line 469
     invoke-static {}, Lcom/android/internal/oneos/OneOSCam$Fmq;->init()V
 
-    .line 464
+    .line 470
     invoke-virtual {v0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v1
 
-    .line 465
+    .line 471
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v2
 
-    .line 466
+    .line 472
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v3
 
     const/4 v4, 0x0
 
-    .line 467
+    .line 473
     invoke-static {v3, v4}, Ljava/lang/Math;->max(II)I
 
     move-result v3
 
     new-array v5, v3, [I
 
-    .line 468
+    .line 474
     new-array v6, v3, [I
 
-    .line 469
+    .line 475
     new-array v7, v3, [J
 
     move v8, v4
@@ -328,7 +328,7 @@
     :goto_0
     if-ge v8, v3, :cond_1
 
-    .line 471
+    .line 477
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v9
@@ -337,32 +337,32 @@
 
     goto :goto_1
 
-    .line 472
+    .line 478
     :cond_0
     invoke-virtual {v0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v9
 
-    .line 473
+    .line 479
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v10
 
-    .line 474
+    .line 480
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v11
 
     aput v11, v5, v8
 
-    .line 475
+    .line 481
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v11
 
     aput v11, v6, v8
 
-    .line 476
+    .line 482
     invoke-virtual {v0}, Landroid/os/Parcel;->readLong()J
 
     move-result-wide v11
@@ -371,7 +371,7 @@
 
     add-int/2addr v9, v10
 
-    .line 477
+    .line 483
     invoke-virtual {v0, v9}, Landroid/os/Parcel;->setDataPosition(I)V
 
     :goto_1
@@ -379,33 +379,33 @@
 
     goto :goto_0
 
-    .line 479
+    .line 485
     :cond_1
     new-array v8, v4, [Landroid/os/ParcelFileDescriptor;
 
-    .line 480
+    .line 486
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v9
 
     if-eqz v9, :cond_4
 
-    .line 481
+    .line 487
     invoke-virtual {v0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v8
 
-    .line 482
+    .line 488
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v9
 
-    .line 483
+    .line 489
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v10
 
-    .line 484
+    .line 490
     invoke-static {v10, v4}, Ljava/lang/Math;->max(II)I
 
     move-result v10
@@ -417,7 +417,7 @@
     :goto_2
     if-ge v12, v10, :cond_3
 
-    .line 486
+    .line 492
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v13
@@ -439,31 +439,31 @@
 
     goto :goto_2
 
-    .line 488
+    .line 494
     :cond_3
     invoke-virtual {v0}, Landroid/os/Parcel;->createIntArray()[I
 
     add-int/2addr v8, v9
 
-    .line 489
+    .line 495
     invoke-virtual {v0, v8}, Landroid/os/Parcel;->setDataPosition(I)V
 
     move-object v8, v11
 
-    .line 491
+    .line 497
     :cond_4
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v9
 
-    .line 492
+    .line 498
     invoke-virtual {v0}, Landroid/os/Parcel;->readInt()I
 
     move-result v10
 
     add-int/2addr v1, v2
 
-    .line 493
+    .line 499
     invoke-virtual {v0, v1}, Landroid/os/Parcel;->setDataPosition(I)V
 
     const/4 v0, 0x3
@@ -474,7 +474,7 @@
 
     if-ne v9, v0, :cond_5
 
-    .line 497
+    .line 503
     aget v1, v5, v4
 
     aget-object v1, v8, v1
@@ -493,7 +493,7 @@
 
     move-result-wide v14
 
-    .line 498
+    .line 504
     aget v1, v5, v0
 
     aget-object v1, v8, v1
@@ -514,7 +514,7 @@
 
     const/4 v0, 0x2
 
-    .line 499
+    .line 505
     aget v1, v5, v0
 
     aget-object v1, v8, v1
@@ -533,7 +533,7 @@
 
     move-result-wide v18
 
-    .line 500
+    .line 506
     new-instance v1, Ljava/lang/StringBuilder;
 
     const-string v2, "result FMQ mapped: "
@@ -570,7 +570,7 @@
 
     invoke-static {v2, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 501
+    .line 507
     new-instance v13, Lcom/android/internal/oneos/OneOSCam$Fmq;
 
     aget-wide v20, v7, v0
@@ -579,7 +579,7 @@
 
     return-object v13
 
-    .line 495
+    .line 501
     :cond_5
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -620,7 +620,7 @@
 
     monitor-enter p0
 
-    .line 446
+    .line 452
     :try_start_0
     sget-object v1, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekLong:Ljava/lang/reflect/Method;
 
@@ -652,7 +652,7 @@
 
     move-result-wide v1
 
-    .line 447
+    .line 453
     sget-object v5, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekLong:Ljava/lang/reflect/Method;
 
     iget-wide v6, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->readPtr:J
@@ -691,7 +691,7 @@
 
     if-lez v9, :cond_2
 
-    .line 448
+    .line 454
     iget-wide v9, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->capacity:J
 
     cmp-long v11, p1, v9
@@ -703,22 +703,22 @@
     :cond_0
     long-to-int v0, p1
 
-    .line 452
+    .line 458
     new-array v1, v0, [B
 
-    .line 453
+    .line 459
     rem-long v7, v5, v9
 
     sub-long/2addr v9, v7
 
-    .line 454
+    .line 460
     invoke-static {p1, p2, v9, v10}, Ljava/lang/Math;->min(JJ)J
 
     move-result-wide v9
 
     long-to-int v2, v9
 
-    .line 455
+    .line 461
     sget-object v9, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekBytes:Ljava/lang/reflect/Method;
 
     iget-wide v10, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->data:J
@@ -749,7 +749,7 @@
 
     if-gez v7, :cond_1
 
-    .line 456
+    .line 462
     sget-object v7, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPeekBytes:Ljava/lang/reflect/Method;
 
     iget-wide v8, p0, Lcom/android/internal/oneos/OneOSCam$Fmq;->data:J
@@ -774,7 +774,7 @@
 
     invoke-virtual {v7, v4, v0}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 457
+    .line 463
     :cond_1
     sget-object v0, Lcom/android/internal/oneos/OneOSCam$Fmq;->sPokeLong:Ljava/lang/reflect/Method;
 
@@ -802,12 +802,12 @@
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 458
+    .line 464
     monitor-exit p0
 
     return-object v1
 
-    .line 449
+    .line 455
     :cond_2
     :goto_0
     :try_start_1
@@ -849,7 +849,7 @@
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
 
-    .line 450
+    .line 456
     monitor-exit p0
 
     return-object v4

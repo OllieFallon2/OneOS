@@ -381,7 +381,13 @@ public final class OneOSCam {
         Parcel q = Parcel.obtain();
         try {
             byte[] f = filterMetadata(raw, off);
-            writeBlob(q, f);             // int32 blob size + blob
+            // Android 13's CameraMetadata::readFromParcel takes blob size - alignment (8) as the
+            // metadata's size, as its writer pads the blob by that much (round 19: every metadata was
+            // "Metadata size (21736) should be <= expected size (21728)").
+            int size = u32(f, 0);
+            byte[] padded = new byte[size + 8];
+            System.arraycopy(f, 0, padded, 0, Math.min(size, f.length));
+            writeBlob(q, padded);        // int32 blob size + blob
             q.writeInt(0);               // offset of the metadata in the blob
             q.setDataPosition(0);
             return CameraMetadataNative.CREATOR.createFromParcel(q);
