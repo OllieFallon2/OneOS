@@ -100,6 +100,15 @@ REVERSE = {
     "com.android.internal.app.IBatteryStats": ("inBatteryStats", "@BATTERY_STATS@"),
     "android.permission.IPermissionChecker": ("inPermissionChecker", None),
 }
+# One UI 9 methods that are the guest's method of another name with trailing arguments added (the
+# device they are for; the guest has one device): the guest reads its arguments and leaves the rest.
+ALIASES = {("com.android.internal.app.IAppOpsService", "checkOperationForDevice"): "checkOperation",
+           ("com.android.internal.app.IAppOpsService", "checkOperationRawForDevice"): "checkOperationRaw",
+           ("com.android.internal.app.IAppOpsService", "finishOperationForDevice"): "finishOperation",
+           ("android.app.IActivityManager", "checkPermissionForDevice"): "checkPermission"}
+# ... and with the device's int in the middle: OneOSHostIn cuts it out (DROP_APPOPS).
+DROPS = {("com.android.internal.app.IAppOpsService", "noteOperationForDevice"): "noteOperation",
+         ("com.android.internal.app.IAppOpsService", "startOperationForDevice"): "startOperation"}
 # Same name, but a parcelable whose layout differs: never handed to the guest's method.
 NOT_FROM_HOST = {("android.hardware.ICameraServiceProxy", "notifyCameraState")}
 PLAIN = re.compile(r"^(\[?[ZBSCIJFD]|\[?Ljava/lang/String;|Landroid/os/IBinder;)$")
@@ -351,10 +360,29 @@ def hook_on_transact(root, iface, owner, entry, argtype, changed):
     return os.path.relpath(path, root).split(os.sep)[0]
 
 
+def drop_entries(root, iface, host, guest):
+    out = []
+    for (i, hname), gname in sorted(DROPS.items()):
+        if i != iface:
+            continue
+        hc, hs = host[hname]
+        gc, gs = guest[gname]
+        hp, gp = params(hs), params(gs)
+        k = next((k for k in range(len(gp) + 1) if hp[:k] == gp[:k] and hp[k] == "I" and hp[k + 1:] == gp[k:]), None)
+        if k is None or ret(hs) != ret(gs) or not all(plain(root, t) for t in gp + [ret(gs)]):
+            die(f"{iface}.{hname} is not {gname} with one int added ({hs} / {gs})")
+        if not all(t in ("I", "Z", "Ljava/lang/String;", "Landroid/os/IBinder;") for t in gp[:k]):
+            die(f"{iface}.{hname}: OneOSHostIn cannot read {gp[:k]}")
+        out.append(f"{hc}:{gc}:{''.join(gp[:k])}")
+    return "|".join(out)
+
+
 def reverse_map(root, iface, host, guest, changed):
     pairs, refused = [], []
     for name, (hc, hs) in sorted(host.items(), key=lambda x: x[1][0]):
-        g = guest.get(name)
+        if (iface, name) in DROPS:
+            continue
+        g = guest.get(ALIASES.get((iface, name), name))
         why = None
         if g is None:
             why = "missing"
@@ -403,6 +431,9 @@ def main(root):
         guest = guest_table(root, iface)
         if ph:
             maps[ph], refused = reverse_map(root, iface, host, guest, changed)
+            if iface == "com.android.internal.app.IAppOpsService":
+                maps["@APPOPS_DROP@"] = drop_entries(root, iface, host, guest)
+                changed.append(f"{iface}: device int cut out of {maps['@APPOPS_DROP@']}")
             print(f"a13_camera_bridge: {iface} refused from One UI 9: {' '.join(refused)}", file=sys.stderr)
         else:
             for name, (hc, hs) in host.items():

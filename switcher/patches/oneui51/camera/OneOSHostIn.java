@@ -35,6 +35,10 @@ public final class OneOSHostIn {
     static final String MAP_PACKAGE_NATIVE = "@PACKAGE_NATIVE@";
     static final String MAP_CAMERA_PROXY = "@CAMERA_PROXY@";
     static final String MAP_BATTERY_STATS = "@BATTERY_STATS@";
+    // IAppOpsService ...ForDevice calls whose deviceId sits in the middle of the guest method's
+    // arguments: "host:guest:types before it|..." (a13_camera_bridge.py). The int is cut out and the
+    // rest handed to the guest's method (round 19c: One UI 9 starts the camera op this way).
+    static final String DROP_APPOPS = "@APPOPS_DROP@";
     // com.samsung.android.camera.ICameraServiceWorker (the guest's, in services.jar): One UI 9 has no
     // notifyCameraSessionEvent (the guest's 5), so 5-7 are the guest's 6-8; storeLoggingData (8) is
     // One UI 9's only. Checked by patches/a13_camera_worker_in.py against both tables.
@@ -86,6 +90,65 @@ public final class OneOSHostIn {
         }
     }
 
+    private static String[] sDrop;
+
+    private static synchronized String[] dropEntry(int code) {
+        if (sDrop == null) sDrop = DROP_APPOPS.isEmpty() ? new String[0] : DROP_APPOPS.split("\\|");
+        String key = code + ":";
+        for (String e : sDrop) if (e.startsWith(key)) return e.split(":", 3);
+        return null;
+    }
+
+    /** The call with the int after the given leading arguments cut out, to the guest's code. */
+    private static int dropInt(Binder b, int code, String[] e, Parcel data, Parcel reply, int flags) {
+        int guest = Integer.parseInt(e[1]);
+        String types = e[2];
+        Parcel nd = Parcel.obtain();
+        try {
+            data.setDataPosition(0);
+            data.readInt();
+            data.readInt();
+            data.readInt();
+            data.readString();           // interface token
+            int i = 0;
+            while (i < types.length()) {
+                char t = types.charAt(i);
+                if (t == 'L') {
+                    int j = types.indexOf(';', i);
+                    String cls = types.substring(i, j + 1);
+                    if (cls.equals("Ljava/lang/String;")) data.readString();
+                    else if (cls.equals("Landroid/os/IBinder;")) data.readStrongBinder();
+                    else throw new IllegalStateException("type " + cls);
+                    i = j + 1;
+                } else if (t == 'I' || t == 'Z') {
+                    data.readInt();
+                    i++;
+                } else {
+                    throw new IllegalStateException("type " + t);
+                }
+            }
+            int cut = data.dataPosition();
+            data.readInt();
+            int after = data.dataPosition();
+            nd.appendFrom(data, 0, cut);
+            nd.appendFrom(data, after, data.dataSize() - after);
+            nd.setDataPosition(0);
+            NESTED.set(Boolean.TRUE);
+            try {
+                boolean ok = b.transact(guest, nd, reply, flags);
+                note(1, code, guest);
+                return ok ? -2 : -1;
+            } finally {
+                NESTED.remove();
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "IAppOpsService code " + code + " from One UI 9's cameraserver", t);
+            return -1;
+        } finally {
+            nd.recycle();
+        }
+    }
+
     private static int in(int which, int code) {
         if (code < 1 || code > FIRST_SYSTEM) return code;
         if (Binder.getCallingUid() != CAMERASERVER || NESTED.get() != null) return code;
@@ -95,7 +158,13 @@ public final class OneOSHostIn {
     }
 
     public static int inActivity(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(0, code); }
-    public static int inAppOps(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(1, code); }
+    public static int inAppOps(Binder b, int code, Parcel data, Parcel reply, int flags) {
+        if (code >= 1 && code <= FIRST_SYSTEM && Binder.getCallingUid() == CAMERASERVER && NESTED.get() == null) {
+            String[] e = dropEntry(code);
+            if (e != null) return dropInt(b, code, e, data, reply, flags);
+        }
+        return in(1, code);
+    }
     public static int inSensorPrivacy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(2, code); }
     public static int inPackageNative(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(3, code); }
     public static int inCameraProxy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(4, code); }
