@@ -7823,6 +7823,25 @@ if [ "$A13_ON_A17" = 1 ]; then
             echo "!!! Android 13 session: TetheringGoogle.apk or its patched copy is not the expected one; not bound (the hotspot will take the guest down)"
         fi
     fi
+    # Round 23: /data/sec in the guest's own /data, as One UI's vendor init makes it on the host's
+    # (root:vendor_secdir 2770, sec_data_file). The guest has no init of its own for it, and Samsung
+    # Camera (vendor_secdir through SEM_MEDIA_CONTENTS) makes its own camera/ under it: without it
+    # every photo was lost after the shot ("can't create secureDirectory", then DBLog's log file
+    # null and the camera died, 2026-12-05). The host's own /data/sec is not shared or touched.
+    if [ -L "$STAGE/data/sec" ]; then
+        echo "!!! Android 13 session: data/sec in the stage is a link; left alone (Samsung Camera cannot save photos)"
+    else
+        SECG=$(stat -c %g /data/sec 2>/dev/null)
+        SECC=$(ls -dZ /data/sec 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^u:object_r:/) print $i }')
+        case "$SECG" in ''|*[!0-9]*) SECG=$(awk -F: '$1 == "vendor_secdir" { print $3 }' /vendor/etc/group 2>/dev/null) ;; esac
+        case "$SECC" in u:object_r:sec_data_file:s0) ;; *) SECC=u:object_r:sec_data_file:s0 ;; esac
+        if [ -n "$SECG" ] && mkdir -p "$STAGE/data/sec" && chown "0:$SECG" "$STAGE/data/sec" &&
+            chmod 2770 "$STAGE/data/sec" && $BB chcon "$SECC" "$STAGE/data/sec"; then
+            echo "Android 13 session: data/sec for Samsung's apps (root:$SECG 2770, $SECC; $(ls "$STAGE/data/sec" | wc -l) entries)"
+        else
+            echo "!!! Android 13 session: data/sec not made (vendor_secdir gid '$SECG'); Samsung Camera cannot save photos"
+        fi
+    fi
     # /apex/sharedlibs, as Android 13's apexd makes it: a module that provides shared APEX libraries
     # (com.google.mainline.primary.libs: lib{,64}/<library>/<sha512>/<library>) contributes each
     # <library>/<sha512> directory; a module that uses them links lib64/libc++.so to
