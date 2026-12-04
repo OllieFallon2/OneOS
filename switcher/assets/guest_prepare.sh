@@ -7794,6 +7794,36 @@ if [ "$A13_ON_A17" = 1 ]; then
         A13N=$((A13N + 1))
     done < "$STAGE/a13_apex.txt"
     echo "Android 13 session: $A13N modules of the image mounted on the guest's /apex"
+    # /apex/sharedlibs, as Android 13's apexd makes it: a module that provides shared APEX libraries
+    # (com.google.mainline.primary.libs: lib{,64}/<library>/<sha512>/<library>) contributes each
+    # <library>/<sha512> directory; a module that uses them links lib64/libc++.so to
+    # /apex/sharedlibs/lib64/libc++.so/<sha512>/libc++.so (adbd's module: libc++ and libbase; the guest's
+    # system_server died on libcrypto_utils.so's libc++.so without them, third S23 session 2026-12-04).
+    SL="$ROOTFS/apex/sharedlibs"
+    SLN=0
+    for prov in "$ROOTFS"/apex/*; do
+        [ -d "$prov" ] && [ ! -L "$prov" ] || continue
+        for lib in "$prov"/lib "$prov"/lib64; do
+            for libdir in "$lib"/*.so; do
+                [ -d "$libdir" ] && [ ! -L "$libdir" ] || continue
+                for hd in "$libdir"/*; do
+                    [ -d "$hd" ] && [ -f "$hd/${libdir##*/}" ] || continue
+                    rel="${lib##*/}/${libdir##*/}/${hd##*/}"
+                    mkdir -p "$SL/${rel%/*}" && ln -sfn "/apex/${prov##*/}/$rel" "$SL/$rel" && SLN=$((SLN + 1))
+                done
+            done
+        done
+    done
+    [ "$SLN" -gt 0 ] && echo "Android 13 session: /apex/sharedlibs with $SLN shared libraries"
+    for m in "$ROOTFS"/apex/*; do
+        for lnk in "$m"/lib/*.so "$m"/lib64/*.so; do
+            [ -L "$lnk" ] || continue
+            case "$(readlink "$lnk")" in
+                /apex/sharedlibs/*) [ -e "$ROOTFS$(readlink "$lnk")" ] ||
+                    { echo "ERROR: Android 13 session: ${lnk#"$ROOTFS"} needs $(readlink "$lnk"), which no module provides; not starting the guest"; exit 3; } ;;
+            esac
+        done
+    done
 fi
 mount_payload "art" "com.android.art"
 mount_payload "i18n" "com.android.i18n"
@@ -8320,7 +8350,11 @@ done
 # take it from, as linkerconfig would. Bound on the guest's view only:
 # $ROOTFS/linkerconfig is a slave of One UI's /linkerconfig, which the return checks.
 GLD="$ROOTFS/linkerconfig/ld.config.txt"
-if [ -f "$STAGE/oneos-apex-requires.txt" ] && [ -f "$STAGE/payload_loops" ] && [ -f "$GLD" ]; then
+# Android 13 session: its /linkerconfig is the image's own linkerconfig's, made for exactly these modules.
+if [ "$A13_ON_A17" = 1 ]; then
+    rm -f "$STAGE/ld.config.guest.txt" "$STAGE/ld.config.guest.req"
+    echo "Guest linker config: the image's own (Android 13 session; no links added)"
+elif [ -f "$STAGE/oneos-apex-requires.txt" ] && [ -f "$STAGE/payload_loops" ] && [ -f "$GLD" ]; then
     $BB umount -l "$GLD" 2>/dev/null || true
     $BB awk 'NR == FNR { m[$1] = 1; next } ($1 in m) { $1 = ""; sub(/^ /, ""); print }' \
         "$STAGE/payload_loops" "$STAGE/oneos-apex-requires.txt" > "$STAGE/ld.config.guest.req"
