@@ -2147,6 +2147,22 @@ ro.miui.backdrop_sampling_enabled=true"
                 printf '%s\n' "$key" >> "$ADDED"
             fi && "$RP" -n "$key" true 2>/dev/null
         fi
+        # Round 15 (S23): with USB debugging on in the guest, One UI 9's init started One UI 9's adbd, and every
+        # debuggable or profileable Android 13 app process connected to its app-tracking socket with Android 13's
+        # process info, which that adbd cannot read: "Unable to read ProcessInfo from app startup" 681,486 times
+        # in three minutes, adbd at 53% CPU and logd at 89% (the phone hot with nothing open). No JDWP agent in
+        # the guest's apps (AndroidRuntime reads dalvik.vm.jdwp-provider): adb itself keeps working, only a
+        # Java debugger cannot attach to a guest app. ONEOS_A13_JDWP=1 keeps it.
+        key=dalvik.vm.jdwp-provider
+        h=$(getprop "$key")
+        if [ "${ONEOS_A13_JDWP:-0}" != 1 ] && [ "$h" != none ]; then
+            if getprop | grep -qF "[$key]: ["; then
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            else
+                printf '%s\n' "$key" >> "$ADDED"
+            fi && "$RP" -n "$key" none 2>/dev/null &&
+                echo "guest_props: $key=none for the session (One UI 9's adbd cannot read Android 13's app process info; One UI: ${h:-unset})"
+        fi
         echo "guest_props: Android 13 guest: SDK $(getprop ro.build.version.sdk), One UI $(getprop ro.build.version.oneui), camera service $( [ "$(getprop config.disable_cameraservice)" = true ] && echo off || echo 'NOT off')"
     fi
     # oneui8test13: One UI 9.5's SurfaceFlinger takes the panel's base density from ro.sf.init.lcd_density
