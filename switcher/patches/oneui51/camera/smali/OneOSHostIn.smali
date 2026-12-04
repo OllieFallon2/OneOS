@@ -36,6 +36,8 @@
     .end annotation
 .end field
 
+.field private static final SET_CAMERA_AUDIO_RESTRICTION:I = 0xa
+
 .field private static final TAG:Ljava/lang/String; = "OneOSHostIn"
 
 .field private static sDrop:[Ljava/lang/String;
@@ -937,7 +939,7 @@
 
     move v5, p4
 
-    .line 304
+    .line 314
     invoke-static/range {v0 .. v5}, Lcom/android/internal/oneos/OneOSHostIn;->handle(ILandroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
 
     move-result p0
@@ -960,7 +962,7 @@
 
     move v5, p4
 
-    .line 303
+    .line 313
     invoke-static/range {v0 .. v5}, Lcom/android/internal/oneos/OneOSHostIn;->handle(ILandroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
 
     move-result p0
@@ -983,7 +985,7 @@
 
     move v5, p4
 
-    .line 305
+    .line 315
     invoke-static/range {v0 .. v5}, Lcom/android/internal/oneos/OneOSHostIn;->handle(ILandroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
 
     move-result p0
@@ -1006,7 +1008,7 @@
 
     move v5, p4
 
-    .line 302
+    .line 312
     invoke-static/range {v0 .. v5}, Lcom/android/internal/oneos/OneOSHostIn;->handle(ILandroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
 
     move-result p0
@@ -1027,7 +1029,7 @@
 
     goto/16 :goto_3
 
-    .line 343
+    .line 353
     :cond_0
     invoke-static {}, Landroid/os/Binder;->getCallingUid()I
 
@@ -1050,7 +1052,7 @@
     :cond_1
     const/4 v2, 0x3
 
-    .line 344
+    .line 354
     const-string v3, "OneOSHostIn"
 
     const/4 v4, -0x1
@@ -1059,7 +1061,7 @@
 
     if-le p1, v2, :cond_2
 
-    .line 345
+    .line 355
     new-instance p0, Ljava/lang/StringBuilder;
 
     invoke-direct {p0, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -1078,7 +1080,7 @@
 
     return v4
 
-    .line 348
+    .line 358
     :cond_2
     invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
 
@@ -1086,25 +1088,25 @@
 
     const/4 v6, 0x0
 
-    .line 350
+    .line 360
     :try_start_0
     invoke-virtual {p2, v6}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 351
+    .line 361
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
-    .line 352
+    .line 362
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
-    .line 353
+    .line 363
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
-    .line 354
+    .line 364
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     if-ne p1, v0, :cond_3
 
-    .line 355
+    .line 365
     invoke-virtual {p2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     goto :goto_0
@@ -1112,43 +1114,43 @@
     :cond_3
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
-    .line 356
+    .line 366
     :goto_0
     invoke-virtual {p2}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v0
 
-    .line 357
+    .line 367
     invoke-virtual {v2, p2, v6, v0}, Landroid/os/Parcel;->appendFrom(Landroid/os/Parcel;II)V
 
-    .line 358
+    .line 368
     invoke-virtual {p2}, Landroid/os/Parcel;->readInt()I
 
     move-result v0
 
     if-eqz v0, :cond_4
 
-    .line 359
+    .line 369
     invoke-static {p2}, Lcom/android/internal/oneos/OneOSHostIn;->readHostAttribution(Landroid/os/Parcel;)Landroid/content/AttributionSourceState;
 
     move-result-object v0
 
-    .line 360
+    .line 370
     invoke-virtual {v2, v0, v6}, Landroid/os/Parcel;->writeTypedObject(Landroid/os/Parcelable;I)V
 
     goto :goto_1
 
-    .line 362
+    .line 372
     :cond_4
     invoke-virtual {v2, v6}, Landroid/os/Parcel;->writeInt(I)V
 
-    .line 364
+    .line 374
     :goto_1
     invoke-virtual {p2}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v0
 
-    .line 365
+    .line 375
     invoke-virtual {p2}, Landroid/os/Parcel;->dataSize()I
 
     move-result v7
@@ -1157,23 +1159,23 @@
 
     invoke-virtual {v2, p2, v0, v7}, Landroid/os/Parcel;->appendFrom(Landroid/os/Parcel;II)V
 
-    .line 366
+    .line 376
     invoke-virtual {v2, v6}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 367
+    .line 377
     sget-object p2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
 
     invoke-virtual {v1, p2}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_1
 
-    .line 369
+    .line 379
     :try_start_1
     invoke-virtual {p0, p1, v2, p3, p4}, Landroid/os/Binder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
 
     move-result p0
 
-    .line 370
+    .line 380
     invoke-static {p1}, Lcom/android/internal/oneos/OneOSHostIn;->note2(I)V
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_0
@@ -1187,14 +1189,14 @@
     :cond_5
     move p0, v4
 
-    .line 373
+    .line 383
     :goto_2
     :try_start_2
     invoke-virtual {v1}, Ljava/lang/ThreadLocal;->remove()V
     :try_end_2
     .catchall {:try_start_2 .. :try_end_2} :catchall_1
 
-    .line 379
+    .line 389
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
     return p0
@@ -1202,13 +1204,13 @@
     :catchall_0
     move-exception p0
 
-    .line 373
+    .line 383
     :try_start_3
     sget-object p2, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
 
     invoke-virtual {p2}, Ljava/lang/ThreadLocal;->remove()V
 
-    .line 374
+    .line 384
     throw p0
     :try_end_3
     .catchall {:try_start_3 .. :try_end_3} :catchall_1
@@ -1216,7 +1218,7 @@
     :catchall_1
     move-exception p0
 
-    .line 376
+    .line 386
     :try_start_4
     new-instance p2, Ljava/lang/StringBuilder;
 
@@ -1236,7 +1238,7 @@
     :try_end_4
     .catchall {:try_start_4 .. :try_end_4} :catchall_2
 
-    .line 379
+    .line 389
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
     return v4
@@ -1246,7 +1248,7 @@
 
     invoke-virtual {v2}, Landroid/os/Parcel;->recycle()V
 
-    .line 380
+    .line 390
     throw p0
 
     :cond_6
@@ -1269,7 +1271,7 @@
 
     move v5, p4
 
-    .line 301
+    .line 311
     invoke-static/range {v0 .. v5}, Lcom/android/internal/oneos/OneOSHostIn;->handle(ILandroid/os/Binder;ILandroid/os/Parcel;Landroid/os/Parcel;I)I
 
     move-result p0
@@ -1278,333 +1280,415 @@
 .end method
 
 .method private static logged(Landroid/os/Binder;IILandroid/os/Parcel;Landroid/os/Parcel;I)I
-    .locals 10
+    .locals 18
 
-    .line 257
-    const-string v0, "OneOSHostIn"
+    move/from16 v1, p1
+
+    move/from16 v0, p2
+
+    move-object/from16 v2, p3
+
+    move-object/from16 v3, p4
+
+    .line 264
+    const-string v4, "OneOSHostIn"
 
     .line 0
-    const-string v1, " "
+    const-string v5, " "
 
-    const-string v2, "result "
+    const-string v6, "result "
 
-    const-string v3, "exception "
+    const-string v7, "exception "
 
-    const-string v4, "IAppOpsService "
+    const-string v8, "IAppOpsService "
 
-    const-string v5, "op "
+    const-string v9, "op "
 
-    .line 257
-    const-string v6, ""
+    .line 264
+    const-string v10, ""
 
-    const/4 v7, 0x0
+    const/4 v11, 0x1
 
-    .line 259
+    const/4 v12, 0x0
+
+    .line 266
     :try_start_0
-    invoke-virtual {p3, v7}, Landroid/os/Parcel;->setDataPosition(I)V
+    invoke-virtual {v2, v12}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    .line 260
-    invoke-virtual {p3}, Landroid/os/Parcel;->readInt()I
+    .line 267
+    invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
-    .line 261
-    invoke-virtual {p3}, Landroid/os/Parcel;->readInt()I
+    .line 268
+    invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
-    .line 262
-    invoke-virtual {p3}, Landroid/os/Parcel;->readInt()I
+    .line 269
+    invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
-    .line 263
-    invoke-virtual {p3}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+    .line 270
+    invoke-virtual {v2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
-    const/4 v8, 0x1
+    if-eq v1, v11, :cond_1
 
-    if-eq p1, v8, :cond_1
+    const/16 v13, 0xc
 
-    const/16 v8, 0xc
+    if-eq v1, v13, :cond_1
 
-    if-eq p1, v8, :cond_1
+    const/4 v13, 0x2
 
-    const/4 v8, 0x2
+    if-eq v1, v13, :cond_1
 
-    if-eq p1, v8, :cond_1
+    const/16 v13, 0x39
 
-    const/16 v8, 0x39
-
-    if-ne p1, v8, :cond_0
+    if-ne v1, v13, :cond_0
 
     goto :goto_0
 
     :cond_0
-    move-object v5, v6
+    move-object v9, v10
 
     goto :goto_1
 
-    .line 265
+    .line 272
     :cond_1
     :goto_0
-    new-instance v8, Ljava/lang/StringBuilder;
+    new-instance v13, Ljava/lang/StringBuilder;
 
-    invoke-direct {v8, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v13, v9}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {p3}, Landroid/os/Parcel;->readInt()I
+    invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
-    move-result v5
+    move-result v9
 
-    invoke-virtual {v8, v5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v13, v9}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    const-string v5, " uid "
+    const-string v9, " uid "
 
-    invoke-virtual {v8, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v13, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {p3}, Landroid/os/Parcel;->readInt()I
+    invoke-virtual {v2}, Landroid/os/Parcel;->readInt()I
 
-    move-result v5
+    move-result v9
 
-    invoke-virtual {v8, v5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v13, v9}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    invoke-virtual {v8, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v13, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {p3}, Landroid/os/Parcel;->readString()Ljava/lang/String;
+    invoke-virtual {v2}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
-    move-result-object v5
+    move-result-object v9
 
-    invoke-virtual {v8, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v13, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {v8}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v13}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object v5
+    move-result-object v9
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
     goto :goto_1
 
-    .line 268
+    .line 275
     :catchall_0
-    const-string v5, "?"
-
-    .line 270
-    :goto_1
-    invoke-virtual {p3, v7}, Landroid/os/Parcel;->setDataPosition(I)V
-
-    .line 271
-    sget-object v8, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
-
-    sget-object v9, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-
-    invoke-virtual {v8, v9}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
-
-    const/4 v9, -0x1
-
-    .line 273
-    :try_start_1
-    invoke-virtual {p0, p2, p3, p4, p5}, Landroid/os/Binder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
-
-    move-result p0
-
-    .line 274
-    const-string p3, "no reply"
-
-    if-eqz p4, :cond_7
-
-    .line 276
-    invoke-virtual {p4}, Landroid/os/Parcel;->dataPosition()I
-
-    move-result p3
+    const-string v9, "?"
 
     .line 277
-    invoke-virtual {p4, v7}, Landroid/os/Parcel;->setDataPosition(I)V
+    :goto_1
+    invoke-virtual {v2, v12}, Landroid/os/Parcel;->setDataPosition(I)V
 
     .line 278
-    invoke-virtual {p4}, Landroid/os/Parcel;->dataAvail()I
+    sget-object v13, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
 
-    move-result p5
+    sget-object v14, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
 
-    const/4 v7, 0x4
+    invoke-virtual {v13, v14}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
 
-    if-lt p5, v7, :cond_2
+    const/16 v14, 0xa
 
-    invoke-virtual {p4}, Landroid/os/Parcel;->readInt()I
+    if-ne v1, v14, :cond_2
 
-    move-result p5
+    if-ne v0, v14, :cond_2
 
     goto :goto_2
 
     :cond_2
-    const p5, 0x1869f
+    move v11, v12
 
     :goto_2
-    if-nez p5, :cond_4
+    if-eqz v11, :cond_3
 
-    .line 279
-    invoke-virtual {p4}, Landroid/os/Parcel;->dataAvail()I
+    .line 280
+    invoke-static {}, Landroid/os/Binder;->clearCallingIdentity()J
 
-    move-result p5
-
-    if-lt p5, v7, :cond_3
-
-    new-instance p5, Ljava/lang/StringBuilder;
-
-    invoke-direct {p5, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {p4}, Landroid/os/Parcel;->readInt()I
-
-    move-result v1
-
-    invoke-virtual {p5, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    invoke-virtual {p5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p5
+    move-result-wide v14
 
     goto :goto_3
 
     :cond_3
-    const-string p5, "ok"
+    const-wide/16 v14, 0x0
 
-    goto :goto_3
-
-    .line 280
-    :cond_4
-    new-instance v2, Ljava/lang/StringBuilder;
-
-    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v2, p5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    if-eq p5, v9, :cond_5
-
-    const/4 v3, -0x3
-
-    if-eq p5, v3, :cond_5
-
-    const/4 v3, -0x8
-
-    if-eq p5, v3, :cond_5
-
-    const/16 v3, -0x9
-
-    if-ne p5, v3, :cond_6
-
-    :cond_5
-    new-instance p5, Ljava/lang/StringBuilder;
-
-    invoke-direct {p5, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-static {p4}, Lcom/android/internal/oneos/OneOSHostIn;->safeString(Landroid/os/Parcel;)Ljava/lang/String;
-
-    move-result-object v1
-
-    invoke-virtual {p5, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {p5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
-    :cond_6
-    invoke-virtual {v2, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p5
-
-    .line 281
     :goto_3
-    invoke-virtual {p4, p3}, Landroid/os/Parcel;->setDataPosition(I)V
+    move-object/from16 v12, p0
 
-    move-object p3, p5
+    move-object/from16 v17, v10
+
+    move/from16 v10, p5
+
+    .line 282
+    :try_start_1
+    invoke-virtual {v12, v0, v2, v3, v10}, Landroid/os/Binder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
+
+    move-result v2
 
     .line 283
-    :cond_7
-    new-instance p4, Ljava/lang/StringBuilder;
+    const-string v10, "no reply"
 
-    invoke-direct {p4, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    if-eqz v3, :cond_9
 
-    invoke-virtual {p4, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    .line 285
+    invoke-virtual {v3}, Landroid/os/Parcel;->dataPosition()I
 
-    const-string p5, "->"
+    move-result v10
 
-    invoke-virtual {p4, p5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const/4 v12, 0x0
 
-    invoke-virtual {p4, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    .line 286
+    invoke-virtual {v3, v12}, Landroid/os/Parcel;->setDataPosition(I)V
 
-    const-string p2, " ("
+    .line 287
+    invoke-virtual {v3}, Landroid/os/Parcel;->dataAvail()I
 
-    invoke-virtual {p4, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result v12
 
-    invoke-virtual {p4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move/from16 p0, v2
 
-    const-string p2, ") from One UI 9\'s cameraserver: "
+    const/4 v2, 0x4
 
-    invoke-virtual {p4, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    if-lt v12, v2, :cond_4
 
-    if-eqz p0, :cond_8
+    invoke-virtual {v3}, Landroid/os/Parcel;->readInt()I
+
+    move-result v12
 
     goto :goto_4
 
-    .line 284
-    :cond_8
-    const-string p3, "not handled"
+    :cond_4
+    const v12, 0x1869f
 
     :goto_4
-    invoke-virtual {p4, p3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    if-nez v12, :cond_6
 
-    invoke-virtual {p4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    .line 288
+    invoke-virtual {v3}, Landroid/os/Parcel;->dataAvail()I
 
-    move-result-object p2
+    move-result v5
 
-    .line 283
-    invoke-static {v0, p2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    if-lt v5, v2, :cond_5
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2, v6}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v3}, Landroid/os/Parcel;->readInt()I
+
+    move-result v5
+
+    invoke-virtual {v2, v5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v2
+
+    goto :goto_7
+
+    :cond_5
+    const-string v2, "ok"
+
+    goto :goto_7
+
+    .line 289
+    :cond_6
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2, v7}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, v12}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const/4 v6, -0x1
+
+    if-eq v12, v6, :cond_8
+
+    const/4 v6, -0x3
+
+    if-eq v12, v6, :cond_8
+
+    const/4 v6, -0x8
+
+    if-eq v12, v6, :cond_8
+
+    const/16 v6, -0x9
+
+    if-ne v12, v6, :cond_7
+
+    goto :goto_5
+
+    :cond_7
+    move-object/from16 v5, v17
+
+    goto :goto_6
+
+    :cond_8
+    :goto_5
+    new-instance v6, Ljava/lang/StringBuilder;
+
+    invoke-direct {v6, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-static {v3}, Lcom/android/internal/oneos/OneOSHostIn;->safeString(Landroid/os/Parcel;)Ljava/lang/String;
+
+    move-result-object v5
+
+    invoke-virtual {v6, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v5
+
+    :goto_6
+    invoke-virtual {v2, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v2
+
+    .line 290
+    :goto_7
+    invoke-virtual {v3, v10}, Landroid/os/Parcel;->setDataPosition(I)V
+
+    move-object v10, v2
+
+    goto :goto_8
+
+    :cond_9
+    move/from16 p0, v2
+
+    .line 292
+    :goto_8
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2, v8}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v3, "->"
+
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v0, " ("
+
+    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v0, ") from One UI 9\'s cameraserver: "
+
+    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    if-eqz p0, :cond_a
+
+    goto :goto_9
+
+    .line 293
+    :cond_a
+    const-string v10, "not handled"
+
+    :goto_9
+    invoke-virtual {v2, v10}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    .line 292
+    invoke-static {v4, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_1
 
-    if-eqz p0, :cond_9
+    if-eqz p0, :cond_b
 
-    const/4 v9, -0x2
+    const/4 v12, -0x2
 
-    .line 290
-    :cond_9
-    invoke-virtual {v8}, Ljava/lang/ThreadLocal;->remove()V
+    goto :goto_a
 
-    return v9
+    :cond_b
+    const/4 v12, -0x1
+
+    :goto_a
+    if-eqz v11, :cond_c
+
+    .line 299
+    invoke-static {v14, v15}, Landroid/os/Binder;->restoreCallingIdentity(J)V
+
+    .line 300
+    :cond_c
+    invoke-virtual {v13}, Ljava/lang/ThreadLocal;->remove()V
+
+    return v12
 
     :catchall_1
-    move-exception p0
+    move-exception v0
 
-    .line 287
+    .line 296
     :try_start_2
-    new-instance p2, Ljava/lang/StringBuilder;
+    new-instance v2, Ljava/lang/StringBuilder;
 
-    invoke-direct {p2, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v2, v8}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    const-string p1, " from One UI 9\'s cameraserver"
+    const-string v1, " from One UI 9\'s cameraserver"
 
-    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object p1
+    move-result-object v1
 
-    invoke-static {v0, p1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    invoke-static {v4, v1, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     :try_end_2
     .catchall {:try_start_2 .. :try_end_2} :catchall_2
 
-    .line 290
-    sget-object p0, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+    if-eqz v11, :cond_d
 
-    invoke-virtual {p0}, Ljava/lang/ThreadLocal;->remove()V
+    .line 299
+    invoke-static {v14, v15}, Landroid/os/Binder;->restoreCallingIdentity(J)V
 
-    return v9
+    .line 300
+    :cond_d
+    sget-object v0, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v0}, Ljava/lang/ThreadLocal;->remove()V
+
+    const/16 v16, -0x1
+
+    return v16
 
     :catchall_2
-    move-exception p0
+    move-exception v0
 
-    sget-object p1, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+    if-eqz v11, :cond_e
 
-    invoke-virtual {p1}, Ljava/lang/ThreadLocal;->remove()V
+    .line 299
+    invoke-static {v14, v15}, Landroid/os/Binder;->restoreCallingIdentity(J)V
 
-    .line 291
-    throw p0
+    .line 300
+    :cond_e
+    sget-object v1, Lcom/android/internal/oneos/OneOSHostIn;->NESTED:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v1}, Ljava/lang/ThreadLocal;->remove()V
+
+    .line 301
+    throw v0
 .end method
 
 .method private static declared-synchronized map(I)Landroid/util/SparseIntArray;
@@ -1984,12 +2068,12 @@
 .method private static note2(I)V
     .locals 4
 
-    .line 387
+    .line 397
     sget-object v0, Lcom/android/internal/oneos/OneOSHostIn;->sSeen:Landroid/util/SparseIntArray;
 
     monitor-enter v0
 
-    .line 388
+    .line 398
     :try_start_0
     sget v1, Lcom/android/internal/oneos/OneOSHostIn;->sPc:I
 
@@ -1997,7 +2081,7 @@
 
     sput v1, Lcom/android/internal/oneos/OneOSHostIn;->sPc:I
 
-    .line 389
+    .line 399
     monitor-exit v0
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
@@ -2006,7 +2090,7 @@
 
     if-le v1, v0, :cond_1
 
-    .line 390
+    .line 400
     rem-int/lit16 v0, v1, 0x3e8
 
     if-nez v0, :cond_0
@@ -2049,7 +2133,7 @@
     :catchall_0
     move-exception p0
 
-    .line 389
+    .line 399
     :try_start_1
     monitor-exit v0
     :try_end_1
@@ -2061,76 +2145,76 @@
 .method private static readHostAttribution(Landroid/os/Parcel;)Landroid/content/AttributionSourceState;
     .locals 12
 
-    .line 309
+    .line 319
     invoke-virtual {p0}, Landroid/os/Parcel;->dataPosition()I
 
     move-result v0
 
-    .line 310
+    .line 320
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v1
 
-    .line 311
+    .line 321
     new-instance v2, Landroid/content/AttributionSourceState;
 
     invoke-direct {v2}, Landroid/content/AttributionSourceState;-><init>()V
 
-    .line 312
+    .line 322
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v3
 
     iput v3, v2, Landroid/content/AttributionSourceState;->pid:I
 
-    .line 313
+    .line 323
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v3
 
     iput v3, v2, Landroid/content/AttributionSourceState;->uid:I
 
-    .line 314
+    .line 324
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v3
 
-    .line 315
+    .line 325
     invoke-virtual {p0}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v4
 
     iput-object v4, v2, Landroid/content/AttributionSourceState;->packageName:Ljava/lang/String;
 
-    .line 316
+    .line 326
     invoke-virtual {p0}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
     move-result-object v4
 
     iput-object v4, v2, Landroid/content/AttributionSourceState;->attributionTag:Ljava/lang/String;
 
-    .line 317
+    .line 327
     invoke-virtual {p0}, Landroid/os/Parcel;->readStrongBinder()Landroid/os/IBinder;
 
     move-result-object v4
 
     iput-object v4, v2, Landroid/content/AttributionSourceState;->token:Landroid/os/IBinder;
 
-    .line 318
+    .line 328
     invoke-virtual {p0}, Landroid/os/Parcel;->createStringArray()[Ljava/lang/String;
 
     move-result-object v4
 
     iput-object v4, v2, Landroid/content/AttributionSourceState;->renouncedPermissions:[Ljava/lang/String;
 
-    .line 319
+    .line 329
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v4
 
     const/4 v5, 0x0
 
-    .line 320
+    .line 330
     invoke-static {v4, v5}, Ljava/lang/Math;->max(II)I
 
     move-result v6
@@ -2144,7 +2228,7 @@
     :goto_0
     if-ge v8, v4, :cond_1
 
-    .line 323
+    .line 333
     invoke-virtual {p0}, Landroid/os/Parcel;->readInt()I
 
     move-result v10
@@ -2169,26 +2253,26 @@
     :cond_1
     if-eq v9, v6, :cond_2
 
-    .line 326
+    .line 336
     new-array v4, v9, [Landroid/content/AttributionSourceState;
 
-    .line 327
+    .line 337
     invoke-static {v7, v5, v4, v5, v9}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
 
     move-object v7, v4
 
-    .line 330
+    .line 340
     :cond_2
     iput-object v7, v2, Landroid/content/AttributionSourceState;->next:[Landroid/content/AttributionSourceState;
 
     add-int/2addr v0, v1
 
-    .line 331
+    .line 341
     invoke-virtual {p0, v0}, Landroid/os/Parcel;->setDataPosition(I)V
 
     if-eqz v3, :cond_3
 
-    .line 332
+    .line 342
     new-instance p0, Ljava/lang/StringBuilder;
 
     const-string v0, "attribution for device "
@@ -2224,7 +2308,7 @@
 .method private static safeString(Landroid/os/Parcel;)Ljava/lang/String;
     .locals 0
 
-    .line 296
+    .line 306
     :try_start_0
     invoke-virtual {p0}, Landroid/os/Parcel;->readString()Ljava/lang/String;
 
@@ -2234,7 +2318,7 @@
 
     return-object p0
 
-    .line 298
+    .line 308
     :catchall_0
     const-string p0, ""
 

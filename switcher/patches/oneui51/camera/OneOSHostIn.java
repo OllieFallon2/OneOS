@@ -253,6 +253,13 @@ public final class OneOSHostIn {
         return in(1, code);
     }
 
+    // IAppOpsService.setCameraAudioRestriction (the same code on both sides): One UI 9 grants
+    // MANAGE_APP_OPS_MODES to its cameraserver, the guest's platform permissions do not (round 19f:
+    // "uid 1047 does not have android.permission.MANAGE_APP_OPS_MODES" at every cameraserver start, so
+    // camera audio restrictions, e.g. muting vibration and sounds while recording, never applied). Run
+    // as the guest's system_server, as One UI 9 would allow it.
+    private static final int SET_CAMERA_AUDIO_RESTRICTION = 10;
+
     private static int logged(Binder b, int code, int guest, Parcel data, Parcel reply, int flags) {
         String args = "";
         try {
@@ -269,6 +276,8 @@ public final class OneOSHostIn {
         }
         data.setDataPosition(0);
         NESTED.set(Boolean.TRUE);
+        boolean asSystem = code == SET_CAMERA_AUDIO_RESTRICTION && guest == SET_CAMERA_AUDIO_RESTRICTION;
+        long ident = asSystem ? Binder.clearCallingIdentity() : 0;
         try {
             boolean ok = b.transact(guest, data, reply, flags);
             String res = "no reply";
@@ -287,6 +296,7 @@ public final class OneOSHostIn {
             Log.e(TAG, "IAppOpsService " + code + " from One UI 9's cameraserver", t);
             return -1;
         } finally {
+            if (asSystem) Binder.restoreCallingIdentity(ident);
             NESTED.remove();
         }
     }

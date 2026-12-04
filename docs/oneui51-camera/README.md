@@ -53,3 +53,23 @@ cameraserver + libcameraservice (which reverse calls it makes), libcamera_client
 readers of the parcels above), libgui (IGraphicBufferProducer/QueueBufferInput: the host
 cameraserver produces into Android 13 BufferQueues), libbinder (IActivityManager native
 codes), the image's libcamera_metadata.so.
+
+## Status after round 19f (2026-12-05): every camera works, face unlock too
+Known leftovers, from round 19f's logs:
+- setCameraAudioRestriction: the guest's AppOpsService refused One UI 9's cameraserver
+  (MANAGE_APP_OPS_MODES is not granted to uid 1047 in the guest); OneOSHostIn now runs that call as
+  the guest's system_server.
+- Native camera clients (NDK ACameraManager, android.hardware.Camera / API 1): Android 13's
+  libcamera_client sends connect, connectDevice, addListener and the stream calls to an unused code
+  (refused). Rewriting them needs native code built against Android 13's libbinder; no Android
+  toolchain here. Round 19f's logs show no native client trying.
+- One UI 9's cameraserver queueBuffer into the guest's BufferQueues returns -12 (NO_MEMORY) for every
+  frame (preview SurfaceView and ImageReader streams) although the frames arrive: almost certainly One
+  UI 9's libgui reading Android 13's shorter QueueBufferOutput. Counted as dropped frames on One UI 9's
+  side only. Fixing it means the guest's BnGraphicBufferProducer answering cameraserver in One UI 9's
+  layout (native).
+- syncTimestampToDisplayLocked: One UI 9's cameraserver cannot read the guest SurfaceFlinger's vsync
+  data (-19); preview timestamps are not display-synced.
+- Refused by design: ICameraServiceProxy.notifyCameraState (CameraSessionStats layout differs; usage
+  statistics only), IActivityManager register/add/removeUidObserverForUids (cameraserver falls back to
+  isUidActive, mapped), logFgsApi*.
