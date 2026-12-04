@@ -43,7 +43,7 @@ DEV = "android.hardware.camera2.ICameraDeviceUser"
 CBS = "android.hardware.camera2.ICameraDeviceCallbacks"
 LIS = "android.hardware.ICameraServiceListener"
 
-BRIDGE_SVC = {"getNumberOfCameras", "getCameraInfo", "connect", "connectDevice", "addListener",
+BRIDGE_SVC = {"getNumberOfCameras", "getCameraInfo", "connect", "connectDevice", "addListener", "getConcurrentCameraIds",
               "isConcurrentSessionConfigurationSupported", "getCameraCharacteristics", "supportsCameraApi",
               "setTorchMode", "turnOnTorchWithStrengthLevel", "getTorchStrengthLevel"}
 BRIDGE_DEV = {"createStream", "updateOutputConfiguration", "finalizeOutputConfigurations",
@@ -58,6 +58,7 @@ EXPECT = {
           "connect": (3, f"(Landroid/hardware/ICameraClient;II{CCI}Z{AS}I)Landroid/hardware/ICamera;"),
           "connectDevice": (4, f"(Landroid/hardware/camera2/ICameraDeviceCallbacks;Ljava/lang/String;II{CCI}{AS}IZ)Landroid/hardware/camera2/ICameraDeviceUser;"),
           "addListener": (5, "(Landroid/hardware/ICameraServiceListener;)[Landroid/hardware/CameraStatus;"),
+          "getConcurrentCameraIds": (6, "()[Landroid/hardware/camera2/utils/ConcurrentCameraIdCombination;"),
           "isConcurrentSessionConfigurationSupported": (7, f"([Landroid/hardware/camera2/utils/CameraIdAndSessionConfiguration;I{AS}I)Z"),
           "getCameraCharacteristics": (10, f"(Ljava/lang/String;I{CCI}{AS}I)Landroid/hardware/camera2/impl/CameraMetadataNative;"),
           "setTorchMode": (16, f"(Ljava/lang/String;ZLandroid/os/IBinder;{AS}I)V"),
@@ -110,6 +111,17 @@ SAME_LAYOUT = {
     "Landroid/app/SyncNotedAppOp;": ["writeByte", "writeInt", "writeInt", "writeString", "writeString"],
 }
 
+# A proxy method kept with One UI 9's code passes these parcelables as they are: their writeToParcel and
+# readFromParcel were compared with One UI 9's (2026-12-04; round 19 went down on
+# ConcurrentCameraIdCombination, which gained a deviceId and is read in OneOSCam since). Any other
+# parcelable in a kept method stops the build.
+VERIFIED = {"Landroid/hardware/camera2/params/VendorTagDescriptor;", "Landroid/hardware/camera2/params/VendorTagDescriptorCache;",
+            "Landroid/hardware/camera2/utils/SubmitInfo;", "Landroid/hardware/camera2/CaptureRequest;",
+            "Landroid/view/Surface;", "Landroid/os/PersistableBundle;",
+            # Guest to One UI 9 only (endConfigure's session parameters; native camera_metadata_t, which
+            # One UI 9 validates against its own, larger tag table).
+            "Landroid/hardware/camera2/impl/CameraMetadataNative;"}
+
 TRANSACT = "Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z"
 CONST = re.compile(r"^(\s*)const(/4|/16|)\s+([vp]\d+),\s*(-?0x[0-9a-f]+|-?\d+)\s*$")
 GUARD = re.compile(r"\n    new-instance (v\d+), Landroid/os/RemoteException;\n\n"
@@ -145,7 +157,7 @@ def guest_table(root, iface):
     st = open(find(root, base + "$Stub.smali")).read()
     pr = open(find(root, base + "$Stub$Proxy.smali")).read()
     codes = {m.group(1): int(m.group(2), 16) for m in
-             re.finditer(r"^\.field static final (?:[\w-]+ )*TRANSACTION_(\w+):I = (0x[0-9a-f]+)", st, re.M)}
+             re.finditer(r"^\.field (?:[\w-]+ )*TRANSACTION_(\w+):I = (0x[0-9a-f]+)", st, re.M)}
     sigs = {m.group(1): m.group(2) for m in
             re.finditer(r"^\.method public (?:[\w-]+ )*(\w+)(\([^)]*\)\S+)$", pr, re.M) if m.group(1) in codes}
     if set(codes) != set(sigs):
@@ -270,6 +282,12 @@ def patch_proxy(root, iface, host, guest, bridged, prefix, changed, wanted_bridg
             changed.append(f"{iface}.{name}: kept refused ({'missing' if h is None else 'signature'} on One UI 9)")
             continue
         hcode = h[0]
+        for t in params(gsig) + [ret(gsig)]:
+            base = t.lstrip("[")
+            if base.startswith("L") and not plain(root, base) and base not in VERIFIED:
+                die(f"{iface}.{name}: kept with One UI 9's code, but its {t} is not a verified layout")
+        if ret(gsig).lstrip("[") == "Landroid/hardware/camera2/impl/CameraMetadataNative;":
+            die(f"{iface}.{name}: returns One UI 9's metadata unfiltered")
         m = list(GUARD.finditer(body))
         if len(m) > 1:
             die(f"{iface}.{name}: {len(m)} guard throws")

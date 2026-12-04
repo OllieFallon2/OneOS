@@ -15,6 +15,7 @@ import android.hardware.camera2.params.InputConfiguration;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.hardware.camera2.utils.CameraIdAndSessionConfiguration;
+import android.hardware.camera2.utils.ConcurrentCameraIdCombination;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -62,7 +63,7 @@ public final class OneOSCam {
     // One UI 9 (S911BXXUAGZIF) transaction codes; a13_camera_bridge.py checks them against
     // oneui51/host_camera_S911BXXUAGZIF.txt when it builds the jar.
     static final int S_GET_NUMBER_OF_CAMERAS = 1, S_GET_CAMERA_INFO = 2, S_CONNECT = 3, S_CONNECT_DEVICE = 4,
-            S_ADD_LISTENER = 5, S_IS_CONCURRENT = 7, S_GET_CHARACTERISTICS = 10, S_SET_TORCH_MODE = 16,
+            S_ADD_LISTENER = 5, S_GET_CONCURRENT_IDS = 6, S_IS_CONCURRENT = 7, S_GET_CHARACTERISTICS = 10, S_SET_TORCH_MODE = 16,
             S_TORCH_STRENGTH_ON = 17, S_GET_TORCH_STRENGTH = 18;
     static final int D_IS_SESSION_SUPPORTED = 8, D_CREATE_STREAM = 11, D_CREATE_DEFAULT_REQUEST = 15,
             D_GET_CAMERA_INFO = 16, D_UPDATE_OUTPUT = 22, D_FINALIZE_OUTPUT = 23, D_GET_RESULT_QUEUE = 24;
@@ -555,6 +556,14 @@ public final class OneOSCam {
         reply.readException();
     }
 
+    /** A reply One UI 9 wrote that the guest cannot read: logged, and a RemoteException for the caller. */
+    static RemoteException unreadable(String what, Throwable t) {
+        Log.e(TAG, what + ": One UI 9's reply not readable", t);
+        RemoteException e = new RemoteException("OneOS: " + what + ": One UI 9's reply not readable: " + t);
+        e.initCause(t);
+        return e;
+    }
+
     private static Parcel svc() {
         Parcel d = Parcel.obtain();
         d.writeInterfaceToken(SVC);
@@ -596,6 +605,8 @@ public final class OneOSCam {
             remote(self).transact(S_GET_CAMERA_INFO, d, r, 0);
             check(r);
             return r.readInt() != 0 ? CameraInfo.CREATOR.createFromParcel(r) : null;
+        } catch (RuntimeException e) {
+            throw unreadable("getCameraInfo", e);
         } finally {
             r.recycle();
             d.recycle();
@@ -693,7 +704,50 @@ public final class OneOSCam {
             }
             Log.i(TAG, "addListener: " + out.size() + " camera(s)" + sb);
             return out.toArray(new CameraStatus[0]);
+        } catch (RemoteException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw unreadable("addListener", e);
         } finally {
+            r.recycle();
+            d.recycle();
+        }
+    }
+
+    /** ConcurrentCameraIdCombination[]: One UI 9 writes (id, deviceId) pairs; the guest reads ids. */
+    public static ConcurrentCameraIdCombination[] svcGetConcurrentCameraIds(IInterface self) throws RemoteException {
+        Parcel d = svc(), r = Parcel.obtain(), q = Parcel.obtain();
+        try {
+            remote(self).transact(S_GET_CONCURRENT_IDS, d, r, 0);
+            check(r);
+            int n = r.readInt();
+            if (n < 0) return null;
+            ArrayList<ConcurrentCameraIdCombination> out = new ArrayList<>();
+            StringBuilder sb = new StringBuilder();
+            for (int k = 0; k < n; k++) {
+                if (r.readInt() == 0) continue;
+                int m = r.readInt();
+                ArrayList<String> ids = new ArrayList<>();
+                for (int j = 0; j < m; j++) {
+                    String id = r.readString();
+                    if (r.readInt() == 0) ids.add(id);
+                }
+                q.setDataSize(0);
+                q.setDataPosition(0);
+                q.writeInt(ids.size());
+                for (String id : ids) q.writeString(id);
+                q.setDataPosition(0);
+                out.add(ConcurrentCameraIdCombination.CREATOR.createFromParcel(q));
+                sb.append(' ').append(ids);
+            }
+            Log.i(TAG, "getConcurrentCameraIds: " + out.size() + " combination(s)" + sb);
+            return out.toArray(new ConcurrentCameraIdCombination[0]);
+        } catch (RemoteException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw unreadable("getConcurrentCameraIds", e);
+        } finally {
+            q.recycle();
             r.recycle();
             d.recycle();
         }
@@ -743,10 +797,10 @@ public final class OneOSCam {
             CameraMetadataNative m = readTypedMetadata(r);
             Log.i(TAG, "getCameraCharacteristics(" + cameraId + "): " + (m == null ? "null" : "read"));
             return m;
-        } catch (RemoteException | RuntimeException e) {
+        } catch (RemoteException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalStateException("OneOS: characteristics of camera " + cameraId, e);
+            throw unreadable("getCameraCharacteristics(" + cameraId + ")", e);
         } finally {
             r.recycle();
             d.recycle();
@@ -886,10 +940,10 @@ public final class OneOSCam {
             remote(self).transact(code, d, r, 0);
             check(r);
             return readTypedMetadata(r);
-        } catch (RemoteException | RuntimeException e) {
+        } catch (RemoteException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalStateException("OneOS: device metadata " + code, e);
+            throw unreadable("ICameraDeviceUser code " + code, e);
         } finally {
             r.recycle();
             d.recycle();

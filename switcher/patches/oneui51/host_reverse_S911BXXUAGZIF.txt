@@ -560,3 +560,11 @@ com.android.internal.app.IBatteryStats unsetDeviceBatteryInfo 121 (Ljava/lang/St
 android.permission.IPermissionChecker checkPermission 1 (Ljava/lang/String;Landroid/content/AttributionSourceState;Ljava/lang/String;ZZZI)I
 android.permission.IPermissionChecker finishDataDelivery 2 (ILandroid/content/AttributionSourceState;Z)V
 android.permission.IPermissionChecker checkOp 3 (ILandroid/content/AttributionSourceState;Ljava/lang/String;ZZ)I
+com.samsung.android.camera.ICameraServiceWorker pingForUpdate 1 ()V
+com.samsung.android.camera.ICameraServiceWorker notifyCameraState 2 (Ljava/lang/String;IILjava/lang/String;I)V
+com.samsung.android.camera.ICameraServiceWorker queryPackageName 3 (II)Ljava/lang/String;
+com.samsung.android.camera.ICameraServiceWorker acquireRequestInjector 4 ()Landroid/os/IBinder;
+com.samsung.android.camera.ICameraServiceWorker setDeviceOrientationListener 5 (Z)V
+com.samsung.android.camera.ICameraServiceWorker getDeviceOrientationForDeviceInjector 6 (Ljava/lang/String;I)I
+com.samsung.android.camera.ICameraServiceWorker getDeviceInjectorOverride 7 (Ljava/lang/String;I)Z
+com.samsung.android.camera.ICameraServiceWorker storeLoggingData 8 (ILjava/lang/String;)V

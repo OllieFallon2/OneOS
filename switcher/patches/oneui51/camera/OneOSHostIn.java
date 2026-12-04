@@ -35,10 +35,14 @@ public final class OneOSHostIn {
     static final String MAP_PACKAGE_NATIVE = "@PACKAGE_NATIVE@";
     static final String MAP_CAMERA_PROXY = "@CAMERA_PROXY@";
     static final String MAP_BATTERY_STATS = "@BATTERY_STATS@";
+    // com.samsung.android.camera.ICameraServiceWorker (the guest's, in services.jar): One UI 9 has no
+    // notifyCameraSessionEvent (the guest's 5), so 5-7 are the guest's 6-8; storeLoggingData (8) is
+    // One UI 9's only. Checked by patches/a13_camera_worker_in.py against both tables.
+    static final String MAP_CAMERA_WORKER = "1:1,2:2,3:3,4:4,5:6,6:7,7:8";
 
-    private static final SparseIntArray[] sMaps = new SparseIntArray[6];
+    private static final SparseIntArray[] sMaps = new SparseIntArray[7];
     private static final String[] NAMES = {"IActivityManager", "IAppOpsService", "ISensorPrivacyManager",
-            "IPackageManagerNative", "ICameraServiceProxy", "IBatteryStats"};
+            "IPackageManagerNative", "ICameraServiceProxy", "IBatteryStats", "ICameraServiceWorker"};
 
     private OneOSHostIn() {}
 
@@ -52,7 +56,8 @@ public final class OneOSHostIn {
                 case 2: s = MAP_SENSOR_PRIVACY; break;
                 case 3: s = MAP_PACKAGE_NATIVE; break;
                 case 4: s = MAP_CAMERA_PROXY; break;
-                default: s = MAP_BATTERY_STATS; break;
+                case 5: s = MAP_BATTERY_STATS; break;
+                default: s = MAP_CAMERA_WORKER; break;
             }
             m = new SparseIntArray();
             if (!s.isEmpty()) {
@@ -95,6 +100,7 @@ public final class OneOSHostIn {
     public static int inPackageNative(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(3, code); }
     public static int inCameraProxy(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(4, code); }
     public static int inBatteryStats(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(5, code); }
+    public static int inCameraWorker(Binder b, int code, Parcel data, Parcel reply, int flags) { return in(6, code); }
 
     /** One UI 9's AttributionSourceState (typed object body) as the guest's object. */
     private static AttributionSourceState readHostAttribution(Parcel p) {
