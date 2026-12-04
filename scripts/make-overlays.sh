@@ -1312,14 +1312,16 @@ if ! in_image /system/framework/framework-telecom.jar; then
 fi
 # Android 13 image (oneos-oneui51 fork): every module of the image, under its own module name
 # (scripts/a13-apex-payloads.py: a13.<module>_payload.img and a13_apex.txt), for guest_prepare.sh's
-# A13_ON_A17 path; the per-module payloads below are not made for it. Not the CTS shim (nothing to run)
-# nor adbd (One UI's adbd keeps serving the phone).
+# A13_ON_A17 path; the per-module payloads below are not made for it. Not the CTS shim (nothing to run).
+# adbd's module is needed for its libraries: ART's debugger plugin (libadbconnection.so) links
+# libadbconnection_client.so from it, and zygote64 aborted without it (second S23 session, 2026-12-04). No guest
+# adbd runs from it unless ONEOS_GUEST_ADBD=1; One UI's adbd keeps serving the phone.
 rm -f "$OUT"/a13.*_payload.img "$OUT/a13_apex.txt"
 A13_PAYLOAD_NAMES=""
 if [ "$A13" = 1 ]; then
     mkdir -p "$WORK/a13apex"
     for f in $("$DEBUGFS" -R "ls -p /system/apex" "$IMG" 2>/dev/null | awk -F/ '$6 ~ /\.(apex|capex)$/ { print $6 }'); do
-        case "$f" in *cts.shim*|*adbd*) continue ;; esac
+        case "$f" in *cts.shim*) continue ;; esac
         "$DEBUGFS" -R "dump /system/apex/$f $WORK/a13apex/$f" "$IMG" 2>/dev/null
         [ -s "$WORK/a13apex/$f" ] || { echo "/system/apex/$f: not read from the image" >&2; exit 1; }
     done
