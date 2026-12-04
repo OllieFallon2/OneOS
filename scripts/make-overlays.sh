@@ -971,7 +971,16 @@ PINS = {"f43b606820527ceca41e989f8863a6fbc60f2b4b7b205f9415c514e0a7ccf826":
         # scalar branch (tag 4, one float), 0x1dd LIGHT's brand check + data read,
         # 0x0fa HINGE_ANGLE's data read.
         "a06232e1f7e32b630ecd812c87566ec2629540c245aea7d263b55a4b134ef609":
-        [(0x18250 + 2 * 5, 0x1dd, 0x1ef), (0x18250 + 2 * 36, 0x0fa, 0x1ef)]}
+        [(0x18250 + 2 * 5, 0x1dd, 0x1ef), (0x18250 + 2 * 36, 0x0fa, 0x1ef)],
+        # One UI 5.1 S911BXXS3AWIF (Android 13, oneos-oneui51 fork): Samsung's DEVICE_ORIENTATION (27) read as a
+        # vec3, where One UI 9's sensor HAL now sends a scalar (One UI 9's own convertToSensorEvent reads it as
+        # one): the first orientation event failed the tag check (_Tag = vec3) and SensorService aborted the
+        # guest's system_server (seventh S23 session, 2026-12-04). Switch: 43 halfwords at 0x16730, target =
+        # 0x36e98 + 4 * entry; entry 0x0 is the scalar branch every other scalar type takes (tag 4, the float
+        # to data[0], where the vec3 branch puts x), 0x1c0 the vec3 branch. The only type whose payload
+        # differs between the two builds' tables.
+        "30ec2a321e2d3a44b7147ccfddde88006bb14b925abe3cc8783b68a1f0d22abf":
+        [(0x16730 + 2 * 27, 0x1c0, 0x000)]}
 patches = PINS.get(hashlib.sha256(data).hexdigest())
 if patches is None:
     print("libsensorservice: not a build this was written against, the image's runs")
@@ -981,7 +990,7 @@ for off, old, new in patches:
         sys.exit("libsensorservice: unexpected jump table entry at %#x, not patching" % off)
     struct.pack_into("<H", data, off, new)
 open(dst, "wb").write(data)
-print("built %s (LIGHT and HINGE_ANGLE events read as scalars, as One UI's sensor HAL sends them)" % dst)
+print("built %s (sensor events read with the payload One UI's sensor HAL sends)" % dst)
 PYEOF
 rm -f "$WORK/libsensorservice.so"
 [ ! -f "$OUT/libsensorservice_patched.so" ] || chmod 644 "$OUT/libsensorservice_patched.so"
