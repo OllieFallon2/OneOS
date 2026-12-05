@@ -263,7 +263,10 @@ while true; do
             echo "$(date +%T) persist.vendor.softdog=$(getprop persist.vendor.softdog); kernel:$k" >> "$L"
         seen=$(echo "$k" | sed 's/ left [0-9]*\]/]/g')
     fi
-    sleep 2
+    # Round 29 (oneos-oneui51, heat): every 2 s while nobody else holds /dev/watchdog (the switch), every 15 s
+    # while a system_server does (One UI's or the guest's: it feeds it itself, this one is only refused). It runs
+    # from the first session to the next reboot, One UI 9's time included: about 5 % of a core at 2 s.
+    case "$now" in refused*busy*) sleep 15 ;; *) sleep 2 ;; esac
 done
 WDOG
     chmod 700 "$STAGE/oneos_wdog_feeder.sh"
@@ -2480,8 +2483,23 @@ case "$($BB sha256sum "$guarded_services" 2>/dev/null | cut -d' ' -f1)" in
         [ "$ONEUI95_FOLD8" = 1 ] && [ -s "$fold8_services" ] && guarded_services="$fold8_services" ;;
     *) [ "$ONEUI95_FOLD8" = 1 ] && echo "!!! Fold8 services.jar: services_patched.jar is not one the Fold8 jar was built on; the plain one" ;;
 esac
+# Round 29 (oneos-oneui51, heat): the image's own copy of each jar OneOS binds over its own, kept in the guest's
+# /data/oneos_prof/orig. guest_start.sh makes the boot image and system_server profiles for the bound jars from
+# it (the image's profiles name the image's dex checksums; dex2oat dropped framework.jar's part of the boot
+# image profile, so the guest's framework ran JIT-compiled in every process). Taken right after the umount
+# below, while nothing is bound over the image's file; copied again only when its size changed.
+keep_orig_jar() {
+    [ "$A13_ON_A17" = 1 ] || return 0
+    ko_s="$ROOTFS/system/framework/$1"; ko_o="$STAGE/data/oneos_prof/orig/$1"
+    [ -f "$ko_s" ] || return 0
+    awk -v m="$ko_s" '$5 == m { f = 1 } END { exit !f }' /proc/self/mountinfo 2>/dev/null && return 0
+    [ -f "$ko_o" ] && [ "$(stat -c %s "$ko_o")" = "$(stat -c %s "$ko_s")" ] && return 0
+    mkdir -p "${ko_o%/*}" && cp "$ko_s" "$ko_o.tmp" && mv -f "$ko_o.tmp" "$ko_o" && chmod 644 "$ko_o" &&
+        echo "Android 13 session: the image's own $1 kept for the guest's compile profiles"
+}
 if [ -f "$guarded_services" ]; then
     $BB umount -l "$ROOTFS/system/framework/services.jar" 2>/dev/null || true
+    keep_orig_jar services.jar
     $BB mount --bind "$guarded_services" "$ROOTFS/system/framework/services.jar"
     echo "Bound ${guarded_services#"$STAGE/"} -> $ROOTFS/system/framework/services.jar"
 fi
@@ -4516,6 +4534,7 @@ fi
 # with or does not start.
 if [ -f "$STAGE/$CAM_FW" ]; then
     $BB umount -l "$ROOTFS/system/framework/framework.jar" 2>/dev/null || true
+    keep_orig_jar framework.jar
     $BB mount --bind "$STAGE/$CAM_FW" "$ROOTFS/system/framework/framework.jar"
     echo "Bound $CAM_FW -> $ROOTFS/system/framework/framework.jar"
     # Experimental One UI 9.5 on One UI 8: the jar stays for its other patches (guest vold name gvld, Privacy
@@ -4531,6 +4550,7 @@ fi
 # guards.txt and checked above.
 if [ -f "$STAGE/telephony-common_patched.jar" ] && [ -f "$ROOTFS/system/framework/telephony-common.jar" ]; then
     $BB umount -l "$ROOTFS/system/framework/telephony-common.jar" 2>/dev/null || true
+    keep_orig_jar telephony-common.jar
     $BB mount --bind "$STAGE/telephony-common_patched.jar" "$ROOTFS/system/framework/telephony-common.jar"
     echo "Bound telephony-common_patched.jar -> $ROOTFS/system/framework/telephony-common.jar"
 fi
@@ -7482,12 +7502,16 @@ done
 # back to the client's subnet. "from all lookup 4242" sent every reply from
 # the internet to a hotspot client back out of the upstream, where the FORWARD
 # chain dropped it.
+# Round 29 (oneos-oneui51): only sockets no network was chosen for (fwmark bit 16, netd's explicitlySelected,
+# clear). A socket bound to a network on purpose goes by netd's own rules at once: MMS's few-second PDN sent
+# its POST to the Optus MMS proxy through 4242's Wi-Fi before the 14998 copies below were made (every 10 s),
+# "Failed to connect to /61.88.190.10:8070", and Google Messages never sent a picture (2026-12-05).
 cur=$(ip rule show 2>/dev/null | awk '/^14999:/{print; exit}')
 case "$cur" in
-    *"iif lo lookup 4242"*) ;;
+    *"fwmark 0x0/0x10000 iif lo lookup 4242"*) ;;
     *)
         for n in 1 2 3; do ip rule del priority 14999 2>/dev/null || break; done
-        ip rule add iif lo lookup 4242 priority 14999 2>/dev/null
+        ip rule add fwmark 0x0/0x10000 iif lo lookup 4242 priority 14999 2>/dev/null
         ip rule del priority 31999 2>/dev/null
         echo "net route repaired: $iface $subnet gw $gw"
         ;;
@@ -7523,7 +7547,9 @@ cat > "$STAGE/data/local/tmp/app_storage_loop.sh" <<'APPLOOP'
 last=""
 up=0
 while true; do
-    sleep 10
+    # Round 29 (oneos-oneui51, heat): every 10 s for the first 3 minutes after boot, then every 30 s (each pass
+    # is a net_fix check and an md5sum: about 3 % of a core all session at 10 s).
+    if [ "$up" -lt 18 ]; then sleep 10; else sleep 30; sweeps=$(( ${sweeps:-0} + 2 )); fi
     case "$(getprop sys.boot_completed)" in 1) ;; *) continue ;; esac
     # 0.5.18 (owner, A36: Nothing OS sluggish, "on Nothing Phone 3a it's smooth"): 217 of 242 guest apps ran
     # uncompiled (dexopt status verify): a guest's apps are compiled by the background dexopt job, which waits for
@@ -7532,6 +7558,13 @@ while true; do
     # fully for all OS'es and all devices": once per framework (a set update changes it), two minutes after boot,
     # every app is compiled fully (speed), in the background so the network fix below keeps its pace.
     up=$((up + 1))
+    # Round 29 (oneos-oneui51, heat): the Android 13 guest compiles its running and core apps itself
+    # (/data/local/tmp/oneos_app_dexopt.sh, guest_prepare.sh), 2 and 33 minutes after boot, in the background on
+    # the little cores; an APK already compiled for this boot image is skipped. /data/oneos_app_dexopt.off: never.
+    if { [ $up -eq 12 ] || [ $up -eq 78 ]; } && [ -f /data/oneos_a13_on_a17 ] && [ ! -f /data/oneos_app_dexopt.off ] &&
+       [ -f /data/local/tmp/oneos_app_dexopt.sh ] && ! pgrep -f oneos_app_dexopt.sh > /dev/null 2>&1; then
+        /system/bin/sh /data/local/tmp/oneos_app_dexopt.sh < /dev/null > /dev/null 2>&1 &
+    fi
     # 0.5.22 (owner, 11-18: "I dont need OneOS optimization step"; it slowed the phone down with no gain
     # he could see): off by default for every system. A guest file /data/oneos_dexopt.enable (the stage's
     # data/oneos_dexopt.enable) turns it back on.
@@ -7590,6 +7623,95 @@ while true; do
     last=$cur
 done
 APPLOOP
+# Round 29 (oneos-oneui51, heat): the Android 13 guest's own app compiler (see the script's head), run by the
+# loop above. ONEOS_A13_DEXOPT=0: off (data/oneos_app_dexopt.off).
+if [ "$A13_ON_A17" = 1 ]; then
+    cat > "$STAGE/data/local/tmp/oneos_app_dexopt.sh" <<'APPDEXOPT'
+#!/system/bin/sh
+# OneOS, Android 13 guest on One UI 9 (oneos-oneui51 round 29, heat): compiles the apps that run, ahead of time.
+# The guest's package manager cannot (installd is One UI 9's, and OneOS blocks its dexopt call in the container),
+# so every app ran from its vdex (status verify) with the JIT recompiling the same code in each process start;
+# the image's own odex files are built for the image's boot image, not the guest's (odrefresh, guest_start.sh).
+# This asks the package manager for the compile anyway, only to read each APK's class loader context from its
+# log line ("Running dexopt ... classLoaderContext="), and runs the ART module's dex2oat64 itself on the little
+# cores (speed). Output where ART looks: /data/dalvik-cache/arm64 for system apps, oat/arm64 beside a data app.
+# Incremental: an APK is compiled once per boot image (/data/oneos_dexopt.list). Targets: the apps with a
+# process now, a few core ones, and ONEOS_DEXOPT_EXTRA. Log: /data/oneos_dexopt.log.
+L=/data/oneos_dexopt.log
+LIST=/data/oneos_dexopt.list
+ADC=/data/misc/apexdata/com.android.art/dalvik-cache
+BI=$ADC/boot.art
+D2O=/apex/com.android.art/bin/dex2oat64
+[ -f "$ADC/arm64/boot.oat" ] && [ -x "$D2O" ] || { echo "$(date) no boot image of the guest's own: apps not compiled" >> $L; exit 0; }
+while read -r kw name value; do [ "$kw" = export ] && [ -n "$name" ] && export "$name=$value"; done < /data/system/environ/classpath
+[ -n "$BOOTCLASSPATH" ] || exit 0
+KEY=$(md5sum "$ADC/arm64/boot.oat" | cut -d' ' -f1)
+[ "$(head -n 1 $LIST 2>/dev/null)" = "boot $KEY" ] || echo "boot $KEY" > $LIST
+CORE="com.android.systemui com.sec.android.app.launcher com.android.phone com.android.settings com.samsung.android.honeyboard
+com.google.android.gms com.android.vending com.google.android.apps.messaging com.samsung.android.messaging com.samsung.android.dialer
+com.samsung.android.app.contacts com.sec.android.app.camera com.sec.android.gallery3d com.android.chrome com.sec.android.app.sbrowser
+com.google.android.webview com.google.android.trichromelibrary com.sec.imsservice com.samsung.android.app.aodservice
+com.google.android.providers.media.module com.android.providers.media.module com.samsung.android.incallui"
+PK=$(cmd package list packages 2>/dev/null | sed -n 's/^package://p')
+[ -n "$PK" ] || exit 0
+RUN=$(for p in /proc/[0-9]*; do
+          u=$(stat -c %u "$p" 2>/dev/null); [ "${u:-0}" -ge 10000 ] || [ "${u:-0}" = 1000 ] || [ "${u:-0}" = 1001 ] || continue
+          head -c 200 "$p/cmdline" 2>/dev/null | tr '\0' '\n' | head -n 1
+      done | sed 's/:.*//' | sort -u)
+TODO=''
+for pk in $(printf '%s\n' $CORE $RUN ${ONEOS_DEXOPT_EXTRA:-} | sort -u); do
+    printf '%s\n' "$PK" | grep -qx "$pk" || continue
+    for a in $(cmd package path "$pk" 2>/dev/null | sed -n 's/^package://p'); do
+        grep -qxF "$a $(stat -c '%s %Y' "$a" 2>/dev/null)" $LIST 2>/dev/null || { TODO="$TODO $pk"; break; }
+    done
+done
+[ -n "$TODO" ] || exit 0
+echo "$(date) compiling:$TODO" >> $L
+set -- $TODO; n=0; ok=0; fail=0
+while [ $# -gt 0 ]; do
+    batch=''; i=0
+    while [ $# -gt 0 ] && [ $i -lt 8 ]; do batch="$batch $1"; shift; i=$((i + 1)); done
+    for pk in $batch; do cmd package compile -m speed -f "$pk" > /dev/null 2>&1; done
+    logcat -d -b main -s PackageDexOptimizer:I 2>/dev/null | sed -n 's/.*Running dexopt ([^)]*) on: \([^ ]*\) pkg=\([^ ]*\) isa=arm64 .* oatDir=\([^ ]*\) classLoaderContext=\(.*\) async=.*/\1 \3 \4/p' |
+        awk '{ last[$1] = $0 } END { for (k in last) print last[k] }' > /data/oneos_dexopt.jobs
+    while read -r apk od clc; do
+        [ -f "$apk" ] || continue
+        st=$(stat -c '%s %Y' "$apk")
+        grep -qxF "$apk $st" $LIST && continue
+        unzip -l "$apk" 2>/dev/null | grep -q 'classes[0-9]*\.dex' || { echo "$apk $st" >> $LIST; continue; }
+        case "$od" in
+            null|'') nm=$(echo "${apk#/}" | tr '/' '@'); out=/data/dalvik-cache/arm64/$nm@classes.dex; vd=/data/dalvik-cache/arm64/$nm@classes.vdex
+                     mkdir -p /data/dalvik-cache/arm64 ;;
+            *) d=$od/arm64; mkdir -p "$d"; chown system:install "$od" "$d"; chmod 771 "$od" "$d"
+               chcon u:object_r:dalvikcache_data_file:s0 "$od" "$d" 2>/dev/null
+               b=${apk##*/}; out=$d/${b%.apk}.odex; vd=$d/${b%.apk}.vdex ;;
+        esac
+        t0=$(date +%s)
+        nice -n 10 "$D2O" --dex-file="$apk" --dex-location="$apk" --oat-file="$out.tmp" --output-vdex="$vd.tmp" \
+            --instruction-set=arm64 --compiler-filter=speed --class-loader-context="$clc" --boot-image=$BI \
+            --runtime-arg -Xbootclasspath:$BOOTCLASSPATH --runtime-arg -Xbootclasspath-locations:$BOOTCLASSPATH \
+            --compilation-reason=install -j${ONEOS_DEXOPT_THREADS:-3} --cpu-set=${ONEOS_DEXOPT_CPUS:-0,1,2} \
+            --runtime-arg -Xms64m --runtime-arg -Xmx512m > /data/oneos_dexopt.err 2>&1
+        r=$?
+        if [ $r = 0 ] && [ -s "$out.tmp" ]; then
+            mv -f "$out.tmp" "$out"; mv -f "$vd.tmp" "$vd"; chmod 644 "$out" "$vd"
+            chcon u:object_r:dalvikcache_data_file:s0 "$out" "$vd" 2>/dev/null
+            echo "$apk $st" >> $LIST; ok=$((ok + 1))
+            echo "$(date +%T) $apk: $(( $(date +%s) - t0 )) s, $(( $(stat -c %s "$out") / 1048576 )) MB" >> $L
+        else
+            rm -f "$out.tmp" "$vd.tmp"; fail=$((fail + 1))
+            echo "$(date +%T) $apk: dex2oat failed ($r): $(grep -m 1 -E '^E|rror' /data/oneos_dexopt.err | cut -c1-200)" >> $L
+        fi
+        n=$((n + 1))
+        [ -f /data/oneos_rec_stop ] && exit 0
+    done < /data/oneos_dexopt.jobs
+done
+rm -f /data/oneos_dexopt.jobs /data/oneos_dexopt.err
+echo "$(date) done: $ok compiled, $fail failed" >> $L
+APPDEXOPT
+    chmod 755 "$STAGE/data/local/tmp/oneos_app_dexopt.sh" 2>/dev/null || true
+    if [ "${ONEOS_A13_DEXOPT:-1}" = 0 ]; then : > "$STAGE/data/oneos_app_dexopt.off"; else rm -f "$STAGE/data/oneos_app_dexopt.off"; fi
+fi
 chmod 755 "$STAGE/data/local/tmp/app_storage_loop.sh" 2>/dev/null || true
 
 echo "=== 6. $(date +%T) Setting up /system/xbin/su (KernelSU Bridge) ==="

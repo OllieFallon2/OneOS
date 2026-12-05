@@ -1712,7 +1712,9 @@ if [ -f /data/guest_audio.flag ]; then
         fi
         miss=0; r=0; last=0; qc=0
         while [ -f /data/guest_audio.flag ]; do
-            sleep 3
+            # Round 29 (oneos-oneui51, heat): every 3 s for the first 5 minutes, then every 10 s (a dumpsys each time,
+            # about 2 % of a core all session at 3 s). A dead audioserver is still replaced within 20 s.
+            if [ $qc -lt 100 ]; then sleep 3; else sleep 10; fi
             # 0.5.51 (S24 Ultra Snapdragon, PixelOS, 9bc0eb07, 0.5.48: no sound): on Qualcomm the Hey Google model
             # goes to the ADSP, and starting recognition crashed its audio domain (COSR ar_osal_pd_notifier_cb
             # state(0) service(avs/audio) right after PAL SoundTriggerEngineGsl StartRecognition). audioserver stayed
@@ -2628,7 +2630,7 @@ if [ "${ONEOS_GUEST_SAMSUNG_AUDIO:-1}" = 1 ] && [ -d /sys/devices/virtual/audio/
                 [ -n "$last" ] || log "amp temperature: $r1"
                 last=$t
             fi
-            sleep 10
+            sleep 30
         done
     ' </dev/null >/dev/null 2>&1 &
 fi
@@ -2649,6 +2651,11 @@ if [ "${ONEOS_GUEST_DUAL_SPK:-1}" = 1 ] && [ -f /data/oneos_edm_stub.dex ]; then
         K=l_dual_speaker_amp_left_power_enable
         lib=$($BB grep -l -s "$K" /vendor/lib64/hw/*.so /vendor/lib64/*.so 2>/dev/null | head -n 1)
         [ -n "$lib" ] || { log "the vendor audio libraries have no $K: not needed"; exit 0; }
+        # Round 29 (oneos-oneui51, heat): a One UI guest has DualSpkControl in its own libaudioflinger (One UI 5.1
+        # does), which turns the earpiece amplifier on and off with playback itself; this helper then turned it back
+        # on each time playback stopped (55 times in one day), an app_process each time, and kept the amplifier
+        # powered while nothing played.
+        if $BB grep -q -s "$K" /system/lib64/libaudioflinger.so; then log "the guest audioflinger powers the earpiece speaker itself (DualSpkControl): not needed"; exit 0; fi
         i=0
         while [ "$(getprop service.bootanim.exit)" != 1 ] && [ $i -lt 600 ]; do sleep 1; i=$((i + 1)); done
         send() {
@@ -3690,7 +3697,67 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
     JARS=$(for j in $(printf '%s:%s:%s' "${BOOTCLASSPATH:-}" "${SYSTEMSERVERCLASSPATH:-}" "${STANDALONE_SYSTEMSERVER_JARS:-}" | tr ':' ' '); do
                ls -lnL "$j" 2>/dev/null | awk '{ print $5, $6, $7, $NF }'
            done | cksum 2>/dev/null | awk '{ print $1 "-" $2 }')
+    # Round 29 (oneos-oneui51, heat): the Android 13 guest on One UI 9.
+    #  - Profiles for the jars OneOS binds over the image's: the image's boot-image.prof and services.jar.prof name
+    #    the image's dex checksums, so dex2oat dropped framework.jar's and services.jar's parts ("Dex checksum
+    #    mismatch while verifying profile"): a boot image without the framework (boot.oat 6.5 MB instead of
+    #    17 MB) and the framework JIT-compiled in every process. Made once from the image's own jars
+    #    (guest_prepare.sh keeps them in /data/oneos_prof/orig) with the ART module's profman, bound over the
+    #    image's for odrefresh.
+    #  - 64-bit only (--zygote-arch=zygote64): the 32-bit boot image aborts dex2oat (image_writer.cc:3141
+    #    GetNativeRelocation), and odrefresh stopped there before the system_server jars: they ran JIT-compiled.
+    #  - Compiled once and then kept: odrefresh --compile and --check remove everything in apexdata while the
+    #    factory ART module has a boot image on /system (so it rebuilt all of it, 40 s of eight cores, at every
+    #    boot). Kept while the jars and profiles are the ones it was made from; ART checks the checksums itself.
+    ODR_ARGS=''; PKEY=''; A13ODR=0
+    if [ -f /data/oneos_a13_on_a17 ]; then
+        A13ODR=1; ODR_ARGS="--zygote-arch=${ONEOS_GUEST_ODR_ZYGOTE:-zygote64}"
+        PO=/data/oneos_prof; PM=/apex/com.android.art/bin/profman
+        # The image's own profiles again (a soft reboot of the guest runs this in the same namespace).
+        umount /system/etc/boot-image.prof 2>/dev/null; umount /system/framework/services.jar.prof 2>/dev/null
+        PIN=$(ls -lnL /system/framework/framework.jar /system/framework/services.jar /system/framework/telephony-common.jar \
+                  $PO/orig/framework.jar $PO/orig/services.jar $PO/orig/telephony-common.jar \
+                  /system/etc/boot-image.prof /system/framework/services.jar.prof 2>/dev/null | awk '{ print $5, $6, $7, $NF }' | cksum | awk '{ print $1 "-" $2 }')
+        if [ -x "$PM" ] && [ -f $PO/orig/framework.jar ] && [ -f $PO/orig/services.jar ] && [ -n "${BOOTCLASSPATH:-}" ] &&
+           { [ "$(cat $PO/key 2>/dev/null)" != "$PIN" ] || [ ! -s $PO/boot-image.prof ] || [ ! -s $PO/services.jar.prof ]; }; then
+            pargs() {
+                for j in $(echo "$BOOTCLASSPATH" | tr ':' ' '); do
+                    a=$j; b=${j##*/}
+                    [ "$1" = orig ] && [ "${j%/*}" = /system/framework ] && [ -f "$PO/orig/$b" ] && a=$PO/orig/$b
+                    printf ' --apk=%s --dex-location=%s' "$a" "$j"
+                done
+            }
+            rm -f $PO/key $PO/boot-image.prof $PO/services.jar.prof
+            "$PM" --dump-classes-and-methods --profile-file=/system/etc/boot-image.prof $(pargs orig) > $PO/boot.txt 2>/dev/null &&
+                "$PM" --create-profile-from=$PO/boot.txt --output-profile-type=boot --reference-profile-file=$PO/boot-image.prof $(pargs new) 2>/dev/null; r1=$?
+            "$PM" --dump-classes-and-methods --profile-file=/system/framework/services.jar.prof \
+                  --apk=$PO/orig/services.jar --dex-location=/system/framework/services.jar > $PO/services.txt 2>/dev/null &&
+                "$PM" --create-profile-from=$PO/services.txt --reference-profile-file=$PO/services.jar.prof \
+                      --apk=/system/framework/services.jar --dex-location=/system/framework/services.jar 2>/dev/null; r2=$?
+            rm -f $PO/boot.txt $PO/services.txt
+            if [ $r1 = 0 ] && [ $r2 = 0 ] && [ -s $PO/boot-image.prof ] && [ -s $PO/services.jar.prof ]; then
+                echo "$PIN" > $PO/key
+                echo "[Pivoted Root] odrefresh: profiles made for the bound framework and services jars ($(stat -c %s $PO/boot-image.prof) and $(stat -c %s $PO/services.jar.prof) bytes)"
+            else
+                rm -f $PO/boot-image.prof $PO/services.jar.prof
+                echo "[Pivoted Root] odrefresh: !!! profiles for the bound jars not made (profman $r1/$r2): the image's are used"
+            fi
+        fi
+        if [ -s $PO/boot-image.prof ] && [ -s $PO/services.jar.prof ] && [ "$(cat $PO/key 2>/dev/null)" = "$PIN" ]; then
+            mount --bind $PO/boot-image.prof /system/etc/boot-image.prof 2>/dev/null &&
+                mount --bind $PO/services.jar.prof /system/framework/services.jar.prof 2>/dev/null && PKEY=$PIN
+        fi
+    fi
     t0=$(date +%s)
+    if [ $A13ODR = 1 ] && [ -f "$ADC/dalvik-cache/arm64/boot.art" ] && [ -f "$ADC/cache-info.xml" ] &&
+       [ -n "$JARS" ] && [ "$(cat "$ADC/oneos_jars" 2>/dev/null)" = "$JARS" ] && [ "$(cat "$ADC/oneos_prof_key" 2>/dev/null)" = "$PKEY" ]; then
+        echo "--- the artifacts are the ones made for these jars and profiles: kept, odrefresh not run" > /data/odrefresh.log; rc=0
+    elif [ $A13ODR = 1 ]; then
+        echo "--- Android 13 guest: --force-compile $ODR_ARGS (jars or profiles changed, or nothing made yet)" > /data/odrefresh.log
+        rm -f "$ADC/oneos_jars" "$ADC/oneos_prof_key"
+        timeout 300 "$ODR" $ODR_ARGS --force-compile >> /data/odrefresh.log 2>&1; rc=$?
+        case "$rc" in 0|80) [ -f "$ADC/dalvik-cache/arm64/boot.art" ] && echo "$PKEY" > "$ADC/oneos_prof_key" ;; esac
+    else
     timeout 300 "$ODR" --compile > /data/odrefresh.log 2>&1; rc=$?
     # odrefresh takes the image's own primary boot image as usable and compiles only
     # the mainline extension on top of it, which dex2oat cannot load (OneOS's
@@ -3716,6 +3783,7 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
                fi ;;
         esac
     fi
+    fi
     case "$rc" in
         0|80) [ -n "$JARS" ] && [ -f "$ADC/dalvik-cache/arm64/boot.art" ] && echo "$JARS" > "$ADC/oneos_jars" ;;
     esac
@@ -3724,7 +3792,7 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
     if [ -n "$CCHAVE" ] && [ "$CCHAVE" != "$CCWANT" ] && [ $(( $(date +%s) - t0 )) -lt 120 ]; then
         echo "--- boot image concurrent-copying $CCHAVE, the zygote's $CCWANT: removed, --force-compile once more" >> /data/odrefresh.log
         rm -rf "$ADC/dalvik-cache" "$ADC/cache-info.xml"
-        timeout 240 "$ODR" --force-compile >> /data/odrefresh.log 2>&1; rc=$?
+        timeout 240 "$ODR" $ODR_ARGS --force-compile >> /data/odrefresh.log 2>&1; rc=$?
         CCHAVE=$(boot_cc)
     fi
     if [ -n "$CCHAVE" ] && [ "$CCHAVE" != "$CCWANT" ]; then

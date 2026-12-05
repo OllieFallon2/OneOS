@@ -1600,8 +1600,8 @@ rm -f "$STAGE/data/guest_audio.flag"
 # (init's state is "restarting" there). Now every 0.2 s, "restarting" too, on phones that have it.
 ZS2=0; [ -n "$(getprop init.svc.zygote_secondary)" ] && ZS2=1
 # Round 29 (oneos-oneui51, heat): every 0.2 s for the first 5 minutes (the switch and the guest's boot, where
-# One UI's init brings these back), then every 2 s: 20 processes a second drew a quarter of a core all session.
-nohup $BB sh -c "n=0; m=0; while true; do [ \"\$(getprop init.svc.zygote)\" = \"running\" ] && setprop ctl.stop zygote; if [ $ZS2 = 1 ]; then case \"\$(getprop init.svc.zygote_secondary)\" in running|restarting) setprop ctl.stop zygote_secondary ;; esac; fi; [ ! -f $STAGE/data/oneos_host_sf_frozen ] && [ \"\$(getprop init.svc.surfaceflinger)\" = \"running\" ] && setprop ctl.stop surfaceflinger; n=\$((n + 1)); if [ \$n -ge 5 ]; then n=0; [ \"\$(getprop init.svc.bootanim)\" = \"running\" ] && setprop ctl.stop bootanim; [ -f $STAGE/data/guest_audio.flag ] && [ \"\$(getprop init.svc.audioserver)\" = \"running\" ] && setprop ctl.stop audioserver; for s in dumpstate dumpstatez bugreport bugreportd; do [ \"\$(getprop init.svc.\$s)\" = \"running\" ] && setprop ctl.stop \$s; done; fi; if [ \$m -lt 1500 ]; then m=\$((m + 1)); sleep 0.2; else sleep 2; fi; done" </dev/null >/dev/null 2>&1 &
+# One UI's init brings these back), then every 5 s: 20 processes a second drew a quarter of a core all session.
+nohup $BB sh -c "n=0; m=0; while true; do [ \"\$(getprop init.svc.zygote)\" = \"running\" ] && setprop ctl.stop zygote; if [ $ZS2 = 1 ]; then case \"\$(getprop init.svc.zygote_secondary)\" in running|restarting) setprop ctl.stop zygote_secondary ;; esac; fi; [ ! -f $STAGE/data/oneos_host_sf_frozen ] && [ \"\$(getprop init.svc.surfaceflinger)\" = \"running\" ] && setprop ctl.stop surfaceflinger; n=\$((n + 1)); if [ \$n -ge 5 ]; then n=0; [ \"\$(getprop init.svc.bootanim)\" = \"running\" ] && setprop ctl.stop bootanim; [ -f $STAGE/data/guest_audio.flag ] && [ \"\$(getprop init.svc.audioserver)\" = \"running\" ] && setprop ctl.stop audioserver; for s in dumpstate dumpstatez bugreport bugreportd; do [ \"\$(getprop init.svc.\$s)\" = \"running\" ] && setprop ctl.stop \$s; done; fi; if [ \$m -lt 1500 ]; then m=\$((m + 1)); sleep 0.2; else sleep 5; fi; done" </dev/null >/dev/null 2>&1 &
 sleep 1
 # The session's own copy of One UI's property store, now that One UI's
 # framework is down (guest_props.sh store-on): the guest's persist settings
@@ -1793,7 +1793,7 @@ $BB sh -c "
     while [ -f $STAGE/rootfs/system/build.prop ]; do
         n=\$((n + 1))
         /system/bin/sh $NETFIX 2>&1 | sed \"s/^/\$(date +%T) /\"
-        [ \$n -le 18 ] || [ \$((n % 5)) -eq 0 ] || { sleep 60; continue; }
+        [ \$n -le 18 ] || [ \$((n % 5)) -eq 0 ] || { sleep 120; continue; }
         {
             echo \"--- \$(date +%T)\"
             ip -4 -o addr show wlan0 2>&1 | awk '{print \$4}'
@@ -1811,7 +1811,7 @@ $BB sh -c "
                 case \"\$(cat \$l 2>/dev/null)\" in /data/apex/*) echo \"\$(basename \$(dirname \$(dirname \$l))): \$(cat \$l)\";; esac
             done
         } >> $STAGE/apex_watch.log 2>&1
-        if [ \$n -le 18 ]; then sleep 10; else sleep 60; fi
+        if [ \$n -le 18 ]; then sleep 10; else sleep 120; fi
     done
 " </dev/null >>"$STAGE/net_watch.log" 2>&1 &
 
@@ -4826,7 +4826,8 @@ done
 # here the activator waits forever and every later camera open loses five
 # seconds to the missing Knox service.
 while [ \"\$(cat $STAGE/tmp/softreboot.gen 2>/dev/null)\" = \"\$GEN\" ]; do
-    sleep 2
+    # Round 29 (oneos-oneui51, heat): every 10 s (was 2 s, three processes each time for the whole session).
+    sleep 10
     [ -f $STAGE/data/oneos_rec_stop ] && exit 0
     [ -f $STAGE/guest_mntns ] || exit 0
     NPID=\$(pidof system_server | awk '{print \$1}')
@@ -5036,7 +5037,8 @@ if [ $HEAT_CAP = 1 ] || [ $GUEST_THERMAL_MAP = 1 ]; then
             fi
             lvl=\$new; first=0
         fi
-        sleep 10
+        # Round 29 (heat): every 30 s (a dumpsys thermalservice in the guest each time).
+        sleep 30
     done
 " </dev/null >/dev/null 2>&1 &
     [ $HEAT_CAP = 1 ] && echo "Heat cap: on (from 45 C skin; every 10 s to $STAGE/heat_cap.log)"
@@ -5089,7 +5091,10 @@ if [ -w /sys/class/lcd/panel/local_hbm ]; then
     echo "Local HBM keeper started (fingerprint spot off when left on)"
 fi
 rm -f "$STAGE/panel_keeper.log"
-if [ "$GUEST_OPLUS" != 1 ] && [ "${ONEOS_GUEST_SF_PIN:-1}" != 0 ] && [ -r /sys/class/lcd/panel/vrr ]; then
+# Round 29 (oneos-oneui51, heat): not for One UI 5.1 on One UI 9. One UI runs the LTPO panel adaptively itself, so
+# 24 Hz on a still screen is right; the keeper took it for a stuck panel and ran its kick (a SurfaceFlinger dump
+# that finds no modes in Android 13's format and leaves it alone) every 30 s for the first 20 minutes.
+if [ "$GUEST_OPLUS" != 1 ] && [ "${ONEOS_GUEST_SF_PIN:-1}" != 0 ] && [ -r /sys/class/lcd/panel/vrr ] && [ ! -f "$STAGE/data/oneos_a13_on_a17" ]; then
     $BB sh -c "
     : oneos_panel_keeper
     echo \$\$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null
@@ -5143,7 +5148,7 @@ if [ "$GUEST_OPLUS" != 1 ] && [ "${ONEOS_GUEST_SF_PIN:-1}" != 0 ] && [ -r /sys/c
 " </dev/null >/dev/null 2>&1 &
     echo "Panel keeper: on (every 15 s to $STAGE/panel_keeper.log)"
 else
-    echo "Panel keeper: off ($([ "$GUEST_OPLUS" = 1 ] && echo "this system sets its own refresh rate" || echo "no /sys/class/lcd/panel/vrr, or ONEOS_GUEST_SF_PIN=0"))"
+    echo "Panel keeper: off ($([ "$GUEST_OPLUS" = 1 ] || [ -f "$STAGE/data/oneos_a13_on_a17" ] && echo "this system sets its own refresh rate" || echo "no /sys/class/lcd/panel/vrr, or ONEOS_GUEST_SF_PIN=0"))"
 fi
 
 # OneOS dead-man switch. If the guest is not booting, put One UI back by itself:
@@ -5254,7 +5259,9 @@ if [ "$RETURN_MAX" -gt 0 ]; then
                     setprop oneos.guest.powerctl ksud:soft-reboot
                     break
                 fi
-                sleep 1; i=\$((i + 1))
+                # Round 29 (oneos-oneui51, heat): after the first 5 minutes every 5 s (a getprop each time; the return
+                # keys and the guest app's request then take up to 5 s).
+                if [ \$total -ge 300 ]; then sleep 5; i=\$((i + 5)); else sleep 1; i=\$((i + 1)); fi
             done
             t=\$((t + 10)); total=\$((total + 10))
             # A guest reboot/shutdown request (recorded by the guarded ShutdownThread
@@ -5344,6 +5351,9 @@ if [ "$RETURN_MAX" -gt 0 ]; then
             # dumpsys talk to its own surfaceflinger), kept in the stage dir.
             dname=''
             case \$total in 20|40|90) dname=\$total ;; esac
+            # Round 29 (oneos-oneui51, heat): ONEOS_DIAG=0 takes none of these three rounds of diagnostics (about
+            # forty dumpsys calls each, in the first 90 s of every boot).
+            [ "${ONEOS_DIAG:-1}" = 1 ] || dname=''
             [ $SESSION_MAX -gt 0 ] && [ \$total -eq $((SESSION_MAX - 20)) ] && dname=final
             # Keep the boot (run 44): once the capture is full its rotation
             # drops the oldest files first, One UI's history, the switch and the
@@ -5738,7 +5748,7 @@ if [ "$RETURN_MAX" -gt 0 ]; then
                 done
                 [ -n "$g" ] || exit 0
                 while kill -0 "$g" 2>/dev/null; do
-                    sleep 5
+                    sleep 15
                     [ "$(cat "$KS/session" 2>/dev/null)" = "$KTOK" ] && [ -c "$kd" ] &&
                         ! readlink "/proc/$g/fd/4" 2>/dev/null | grep -q ' (deleted)$' && continue
                     kill "$g" 2>/dev/null
