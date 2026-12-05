@@ -305,6 +305,7 @@ profile_info() {
 profile_set() {
     a17_on_a16_set "$1" "$2" && return 0
     case "$1 $2" in
+        "s-8550 oneui51-s911b") echo oneui51 ;;
         "f8u coloros17-findn6") echo n6-f8u ;;
         "f8u pixel11fold-yogi") echo pixel-f8u ;;
         "f8u hyperos-lhasa") echo hyper-f8u ;;
@@ -900,6 +901,7 @@ image_raw() {
         return 0
     fi
     case "$1" in
+        oneui51-s911b) echo "9618587648 f810e6adc1dfec31aad5605281b960cd892b2cfe06ff5b18e67dd314d6b616ca" ;;
         coloros17-findn6) echo "14829686784 eec6c10581657b17f3164d6f964c749b351c4a7ec07233840da5f6a0ce28a47c" ;;
         coloros17-findx9u-in) echo "14669168640 92c7cd8485dd6ef80d1f5c734ea13a8744510c15b77a18471eb11078df84ddb6" ;;
         coloros17-findx9u-in-1105) echo "14782214144 6c089f2d043d60f34b40dd58ad44f88621163163c1664121753311a115da8d7c" ;;

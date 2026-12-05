@@ -52,55 +52,10 @@ gradle.taskGraph.whenReady {
 // One UI" app; the ColorOS sets since their 2026-10-25 rebuild), and
 // guest_prepare.sh puts it in the guest's /oem/app.
 val packageSets: Map<String, Pair<File, List<String>>> = linkedMapOf(
-    "n6-global-f8" to (File(repoRoot, "out/fold8-global-r0531") to listOf("tethering_payload.img", "OneOSFoldCutout.apk", "OneOSTabletQs.apk")),
-    // Find N6 global image (0.4.38), the Z Folds. tethering_payload.img is never mounted.
-    "n6-f8u" to (File(repoRoot, "out/overlays_n6g_r23") to listOf("tethering_payload.img")),
-    // Find X9 Ultra image, S Ultra: no fold grid either.
-    // Find X9 Ultra IN image (0.3.3-0.3.6, again from 0.4.11), the bar phones:
-    // the CN set's files (shared by hash) and its cell broadcast module.
-    // 0.5.02: the newer Find X9 Ultra IN build (CPH2841IN, 2026-11-01), offered next to the older one.
-    "x9u-in-1105-sultra" to (File(repoRoot, "out/overlays_x9u_in_1105_r13") to listOf("tethering_payload.img", "OneOSWallpapersFoldGrid.apk")),
-    // Pixel 11 Fold image (0.3.7), Z Fold (F8U): everything a Pixel session uses,
-    // OneOSGuest.apk included, and the fold hinge (scripts/make-fold8-pixel.py --variant f8u).
-    "pixel-f8u" to (File(repoRoot, "out/overlays_pixel_f8u_r21") to listOf("tethering_payload.img")),
-    // Pixel 11 Pro image (0.4.10), Galaxy S26 Ultra: the same files from that image.
-    "pixel-sultra" to (File(repoRoot, "out/overlays_pixel_kodiak_r23") to listOf("tethering_payload.img")),
-    "pixel-f8" to (File(repoRoot, "out/overlays_pixel_fold8_r21") to listOf("tethering_payload.img")),
-    // Pixel 9 Pro XL image (0.4.22), Galaxy S25 Ultra, S25, S25+ and S24 Ultra: the same files from that image.
-    "pixel9-sultra" to (File(repoRoot, "out/overlays_pixel_komodo_r20") to listOf("tethering_payload.img")),
-    // Infinity-X image (0.4.27), every phone: one set from that image. Its cellbroadcast module
-    // is built from source (0.4.28): the guest keeps One UI's, like tethering.
-    "infinityx" to (File(repoRoot, "out/overlays_infinityx_r25") to listOf("tethering_payload.img", "cellbroadcast_payload.img")),
-    // HyperOS image (docs/hyperos.md), made for the Z Fold8 Ultra and Z Fold8, on every phone from 0.4.31: Xiaomi's guarded jars,
-    // the signal poll and the image's payloads.
-    "hyper-f8u" to (File(repoRoot, "out/overlays_hyperos_r33") to listOf("tethering_payload.img")),
-    // HyperOS 4 Global (0.5.27): Xiaomi's global build OS4.0.5.0.XFRMIXM with Google apps (gmssystem payload). Tethering never mounts.
-    "hyper-hk" to (File(repoRoot, "out/overlays_hyperos_hk_r7") to listOf("tethering_payload.img")),
-    // Nothing OS 5.0 (0.4.33), the Z Fold8 Ultra only: its chips need SVE/SME.
-    "nothing-f8u" to (File(repoRoot, "out/overlays_nothing_r43") to listOf("tethering_payload.img")),
-    "nothing-a" to (File(repoRoot, "out/overlays_nothing_a_r8") to listOf("tethering_payload.img")),
-    // OxygenOS 16 (0.4.67, experimental), for the phones on One UI 8 (Android 16): no fold overlays, no
-    // tethering (One UI's stays), no apex requirement list (no ColorOS set ships one).
-    "oxygen16" to (File(repoRoot, "out/overlays_oxygen16_r3") to listOf("tethering_payload.img", "OneOSWallpapersFoldGrid.apk",
-        "OneOSFoldCutout.apk", "OneOSTabletQs.apk", "oneos-apex-requires.txt")),
-    "oxygen17pad" to (File(repoRoot, "out/overlays_oxygen17pad_r1") to listOf("tethering_payload.img", "OneOSWallpapersFoldGrid.apk", "OneOSFoldCutout.apk", "OneOSTabletQs.apk", "oneos-apex-requires.txt")),
-    // OriginOS 7 (0.4.73, experimental): set r17 = r14 plus the vivo fold cutout overlay (the cover's lens).
-    "originos" to (File(repoRoot, "out/overlays_originos_cn_r26") to listOf("OneOSWallpapersFoldGrid.apk", "OneOSTabletQs.apk")),
-    // LineageOS 24 (0.5.06, experimental): the OnePlus 15 nightly, on every phone that offers Infinity-X. No gmssystem
-    // payload (One UI's Google apps are laid over the guest at session time). Tethering never mounts; its source-built
-    // cellbroadcast module is left out like Infinity-X's.
-    "lineage" to (File(repoRoot, "out/overlays_lineage_r17") to listOf("tethering_payload.img", "cellbroadcast_payload.img")),
-    // One UI 9.5 (0.5.22, untested): the Galaxy S26 Ultra build, on the phones on One UI 9. Tethering never mounts.
-    "oneui95" to (File(repoRoot, "out/overlays_oneui95_r12") to listOf("tethering_payload.img")),
-    "oneui95-f8" to (File(repoRoot, "out/overlays_oneui95_f8_r3") to listOf("tethering_payload.img")),
-    // Tester builds (oneui8test3): One UI 9.5 on One UI 8, the r10 files plus the image's own modules One UI 8 cannot lend (tethering among them).
-    "oneui95-a16" to (File(repoRoot, "out/overlays_oneui95_a16_r9") to listOf("tethering_payload.img")),
-    // ColorOS 17 on the S22s held on One UI 8 (0.5.51): the X9U IN set for One UI 8. Tethering stays One UI's.
-    "x9u-in-1105-a16" to (File(repoRoot, "out/overlays_x9u_in_1105_a16_r8") to listOf("tethering_payload.img", "OneOSWallpapersFoldGrid.apk")),
-    // PixelOS 17 (0.5.35): the POCO F7 build for the ARMv8.2 Galaxy A series.
-    "pixelos" to (File(repoRoot, "out/overlays_pixelos_onyx_r9") to listOf("tethering_payload.img", "cellbroadcast_payload.img")),
-    // Evolution X 12.4 (0.5.56): the Redmi Note 13 Pro 5G build for the Galaxy A36 (testing).
-    "evox" to (File(repoRoot, "out/overlays_evox_garnet_r5") to listOf("tethering_payload.img", "cellbroadcast_payload.img")),
+    // oneos-oneui51 fork: the only set. The One UI 5.1 patch files (guard jars, binder/vold guards, the image's
+    // own Android 13 APEX payloads, EPDG/IWLAN, config) built into app-android/out/oneui51-s911b, pinned by
+    // app-android/packages/oneui51.sha256. The session scripts are shipped via sessionScripts below.
+    "oneui51" to (File(repoRoot, "out/oneui51-s911b") to emptyList<String>()),
 )
 // The series downloads (0.4.25): -Poneos.series=<id> packs only the sets that
 // app-android/packages/series.txt lists for it (ApkSeries keeps the same lists,
@@ -603,6 +558,8 @@ android {
     productFlavors {
         create("full") {
             dimension = "edition"
+            // oneos-oneui51 fork: installs alongside upstream OneOS (its own id), app label "OneOS 5.1".
+            applicationIdSuffix = ".oneui51"
             // Pins for the root path: the launcher runs $STAGE/bin/oneos_root.sh only
             // with this SHA-256, and the app checks every list it ships against these.
             val rootBytes = rootScript.readBytes()
@@ -620,12 +577,6 @@ android {
                 val list = if (f.isFile) renderShaList(readShaList(f)) else ""
                 buildConfigField("String", "SET_${id.uppercase().replace('-', '_')}_SHA256", "\"${sha256(list.toByteArray())}\"")
             }
-        }
-        create("probe") {
-            dimension = "edition"
-            // Its own app next to OneOS (its own root grant), same release key.
-            applicationIdSuffix = ".probe"
-            versionNameSuffix = "-probe"
         }
     }
     // Tester build: the full edition's assets from the copy with ONEOS_A17_ON_A16=1 (above), in place of src/full/assets.
