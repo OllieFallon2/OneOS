@@ -7566,6 +7566,12 @@ while true; do
     # fully for all OS'es and all devices": once per framework (a set update changes it), two minutes after boot,
     # every app is compiled fully (speed), in the background so the network fix below keeps its pace.
     up=$((up + 1))
+    # Round 30 (oneos-oneui51): install the host's current WebView into the guest, once, about half a minute after
+    # boot (before the app compiler, so web views use the new engine). One-shot per staged APK (its own done-stamp).
+    if [ $up -eq 3 ] && [ -f /data/oneos_a13_on_a17 ] && [ -f /data/webview_host.apk ] &&
+       [ -f /data/local/tmp/oneos_webview_update.sh ] && ! pgrep -f oneos_webview_update.sh > /dev/null 2>&1; then
+        /system/bin/sh /data/local/tmp/oneos_webview_update.sh < /dev/null > /dev/null 2>&1 &
+    fi
     # Round 29 (oneos-oneui51, heat): the Android 13 guest compiles its running and core apps itself
     # (/data/local/tmp/oneos_app_dexopt.sh, guest_prepare.sh), 2 and 33 minutes after boot, in the background on
     # the little cores; an APK already compiled for this boot image is skipped. /data/oneos_app_dexopt.off: never.
@@ -7720,6 +7726,65 @@ echo "$(date) done: $ok compiled, $fail failed" >> $L
 APPDEXOPT
     chmod 755 "$STAGE/data/local/tmp/oneos_app_dexopt.sh" 2>/dev/null || true
     if [ "${ONEOS_A13_DEXOPT:-1}" = 0 ]; then : > "$STAGE/data/oneos_app_dexopt.off"; else rm -f "$STAGE/data/oneos_app_dexopt.off"; fi
+
+    # Round 30 (oneos-oneui51): the guest's WebView engine. The One UI 5.1 image ships Android System WebView 111
+    # (Chromium, early 2023), which many sign-in and web views refuse as out of date. One UI 9 (the host) ships a
+    # current monolithic WebViewGoogle (Chromium 148+, minSdk 29, Google-signed) at /product/app/WebViewGoogle on
+    # every S911B. We stage that genuine APK and the guest installs it over its own com.google.android.webview
+    # (same package and signature, higher version), then selects it as the provider. Each S23 uses its own host's
+    # WebView, so nothing is shipped or downloaded. ONEOS_A13_WEBVIEW=0: leave the image's 111 in place.
+    if [ "${ONEOS_A13_WEBVIEW:-1}" = 1 ]; then
+        HOSTWV=""
+        for c in /product/app/WebViewGoogle/WebViewGoogle.apk /system/product/app/WebViewGoogle/WebViewGoogle.apk \
+                 "$(ls -1 /data/app/*/com.google.android.webview-*/base.apk 2>/dev/null | head -1)"; do
+            [ -n "$c" ] && [ -f "$c" ] && { HOSTWV="$c"; break; }
+        done
+        # Only when the host's build differs from what the image ships (so the host's own WebView, not the guest's
+        # 111 if the host were somehow the same): a non-empty, distinct file.
+        if [ -n "$HOSTWV" ] && [ "$(stat -c %s "$HOSTWV" 2>/dev/null)" != "$(stat -c %s "$ROOTFS/product/app/WebViewGoogle/WebViewGoogle.apk" 2>/dev/null)" ]; then
+            wv_key=$(stat -c %s "$HOSTWV" 2>/dev/null)
+            if [ "$(cat "$STAGE/data/oneos_webview_host.key" 2>/dev/null)" != "$wv_key" ] || [ ! -f "$STAGE/data/webview_host.apk" ]; then
+                if cp "$HOSTWV" "$STAGE/data/webview_host.apk.tmp" 2>/dev/null && mv -f "$STAGE/data/webview_host.apk.tmp" "$STAGE/data/webview_host.apk"; then
+                    chmod 644 "$STAGE/data/webview_host.apk"
+                    echo "$wv_key" > "$STAGE/data/oneos_webview_host.key"
+                    rm -f "$STAGE/data/oneos_webview.done"
+                    echo "Android 13 session: staged the host's WebView ($HOSTWV, $wv_key bytes) for the guest"
+                fi
+            fi
+        fi
+        cat > "$STAGE/data/local/tmp/oneos_webview_update.sh" <<'WVUP'
+#!/system/bin/sh
+# OneOS, Android 13 guest on One UI 9 (oneos-oneui51 round 30): install the host's current WebView into the guest.
+# guest_prepare.sh staged One UI 9's genuine WebViewGoogle APK at /data/webview_host.apk. The guest ships Chromium
+# 111, which sign-in and web views increasingly refuse; the host's is current (148+) and Google-signed, so it
+# installs over the guest's own com.google.android.webview as an update and becomes the provider. Once per staged
+# APK (keyed on its size in /data/oneos_webview.done); the APK is removed after a successful install to reclaim
+# space. Run by app_storage_loop a short while after boot. Log: /data/oneos_webview.log.
+L=/data/oneos_webview.log
+APK=/data/webview_host.apk
+[ -f "$APK" ] || exit 0
+key=$(stat -c %s "$APK" 2>/dev/null)
+[ "$(cat /data/oneos_webview.done 2>/dev/null)" = "$key" ] && { rm -f "$APK"; exit 0; }
+cur=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (com.google.android.webview, \([0-9]*\).*/\1/p' | head -1)
+echo "$(date) installing WebView from $APK ($key bytes); guest currently $cur" >> $L
+r=$(cmd package install -r -d --user 0 "$APK" 2>&1 | grep -ivE '	at |Binder' | tail -1)
+echo "$(date) install: $r" >> $L
+case "$r" in
+    *Success*)
+        now=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (com.google.android.webview, \([0-9.]*\).*/\1/p' | head -1)
+        s=$(cmd webviewupdate set-webview-implementation com.google.android.webview 2>&1 | tail -1)
+        now=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (com.google.android.webview, \([0-9.]*\).*/\1/p' | head -1)
+        echo "$(date) provider set ($s); current WebView now $now" >> $L
+        echo "$key" > /data/oneos_webview.done
+        rm -f "$APK"
+        ;;
+    *)
+        echo "$(date) install did not succeed; the image's WebView stays. Leaving $APK for a retry." >> $L
+        ;;
+esac
+WVUP
+        chmod 755 "$STAGE/data/local/tmp/oneos_webview_update.sh" 2>/dev/null || true
+    fi
 fi
 chmod 755 "$STAGE/data/local/tmp/app_storage_loop.sh" 2>/dev/null || true
 
