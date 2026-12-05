@@ -7355,6 +7355,16 @@ while read -r pkg auid rest; do
             cur=$(stat -c %u "$p" 2>/dev/null)
             if [ -n "$cur" ] && [ "$cur" != "$auid" ]; then
                 chown -h -R "$auid:$auid" "$p" 2>/dev/null && realigned=$((realigned + 1))
+                # oneos-oneui51 round 29 (TIDAL reinstalled from an APK, 2026-12-05): an app whose SELinux level
+                # comes from its app id (levelFrom=all: four categories) keeps the old uid's categories on its
+                # data, and the new uid gets EACCES on every file of it ("Directory .../databases doesn't
+                # exist", crash at start). The level for the new uid, the type kept.
+                lab=$(ls -dZ "$p" 2>/dev/null | cut -d' ' -f1)
+                a=$((auid % 100000 - 10000))
+                case "$lab" in
+                    *:s0:c*,c*,c512,c768) [ $a -ge 0 ] &&
+                        chcon -h -R "${lab%%:s0:*}:s0:c$((a & 255)),c$((256 + (a >> 8 & 255))),c512,c768" "$p" 2>/dev/null ;;
+                esac
             fi
             continue
         fi
@@ -7547,9 +7557,7 @@ cat > "$STAGE/data/local/tmp/app_storage_loop.sh" <<'APPLOOP'
 last=""
 up=0
 while true; do
-    # Round 29 (oneos-oneui51, heat): every 10 s for the first 3 minutes after boot, then every 30 s (each pass
-    # is a net_fix check and an md5sum: about 3 % of a core all session at 10 s).
-    if [ "$up" -lt 18 ]; then sleep 10; else sleep 30; sweeps=$(( ${sweeps:-0} + 2 )); fi
+    sleep 10
     case "$(getprop sys.boot_completed)" in 1) ;; *) continue ;; esac
     # 0.5.18 (owner, A36: Nothing OS sluggish, "on Nothing Phone 3a it's smooth"): 217 of 242 guest apps ran
     # uncompiled (dexopt status verify): a guest's apps are compiled by the background dexopt job, which waits for
@@ -7561,7 +7569,7 @@ while true; do
     # Round 29 (oneos-oneui51, heat): the Android 13 guest compiles its running and core apps itself
     # (/data/local/tmp/oneos_app_dexopt.sh, guest_prepare.sh), 2 and 33 minutes after boot, in the background on
     # the little cores; an APK already compiled for this boot image is skipped. /data/oneos_app_dexopt.off: never.
-    if { [ $up -eq 12 ] || [ $up -eq 78 ]; } && [ -f /data/oneos_a13_on_a17 ] && [ ! -f /data/oneos_app_dexopt.off ] &&
+    if { [ $up -eq 12 ] || [ $up -eq 198 ]; } && [ -f /data/oneos_a13_on_a17 ] && [ ! -f /data/oneos_app_dexopt.off ] &&
        [ -f /data/local/tmp/oneos_app_dexopt.sh ] && ! pgrep -f oneos_app_dexopt.sh > /dev/null 2>&1; then
         /system/bin/sh /data/local/tmp/oneos_app_dexopt.sh < /dev/null > /dev/null 2>&1 &
     fi
@@ -7598,8 +7606,12 @@ while true; do
               echo "$(date) dexopt: done" >> /data/app_storage.log ) < /dev/null > /dev/null 2>&1 &
         fi
     fi
-    netout=$(/system/bin/sh /data/local/tmp/net_fix.sh 2>/dev/null)
-    [ -n "$netout" ] && echo "$(date) $netout" >> /data/app_storage.log
+    # Round 29: the network check every 30 s after the first 3 minutes; the package list stays every 10 s (a new
+    # app needs its data dirs before its first start).
+    if [ "$up" -lt 18 ] || [ $((up % 3)) -eq 0 ]; then
+        netout=$(/system/bin/sh /data/local/tmp/net_fix.sh 2>/dev/null)
+        [ -n "$netout" ] && echo "$(date) $netout" >> /data/app_storage.log
+    fi
     cur=$(md5sum /data/system/packages.list 2>/dev/null | cut -d' ' -f1)
     # 0.5.18: the sweep (a few processes per package) only when the package list changed, and every 5 minutes;
     # every 10 s it was about 6 % of a core all session (owner, A36: Nothing OS sluggish).
