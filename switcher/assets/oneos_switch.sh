@@ -2874,6 +2874,14 @@ while true; do
                         echo \"[UI Activator] refresh rate: Samsung refresh_rate_mode (\$RRN) \$RRM re-applied (via \$RRO) so SurfaceFlinger gets the mode again\" ;;
                 esac
             fi
+            # Round 24: Wi-Fi Calling in the Android 13 guest (guest_props.sh: AP-assisted IWLAN; guest_prepare.sh:
+            # OneOSA13Iwlan.apk in /oem/overlay names com.sec.epdg's IWLAN services). Logged only: the overlay's
+            # state and what the guest's telephony bound, once the phone process has had time to bind.
+            if [ -f $STAGE/data/oneos_a13_on_a17 ] && [ \"\$(getprop ro.telephony.iwlan_operation_mode)\" = AP-assisted ]; then
+                IW=\"timeout 20 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh\"
+                echo \"[UI Activator] Wi-Fi Calling: AP-assisted IWLAN; overlay \$(\$IW /system/bin/cmd overlay list android 2>/dev/null | grep -F oneos.overlay.a13.iwlan | tr -s ' \\n' ' ')\"
+                ( sleep 45; \$IW /system/bin/dumpsys phone 2>/dev/null | grep -iE -m 12 'AccessNetworksManager|QualifiedNetworks|legacy mode|com.sec.epdg|IWLAN' | cut -c1-200 | sed 's/^/[UI Activator] Wi-Fi Calling: /' ) &
+            fi
             # ColorOS's touch idle (OTI) pushes SurfaceFlinger to 240/60 Hz over the
             # 120 Hz policy on this panel (run 29); also staged off by guest_prepare.sh.
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/dumpsys oplus_vrr_service oti false >/dev/null 2>&1 && echo '[UI Activator] refresh rate: ColorOS touch idle off'

@@ -2138,6 +2138,21 @@ ro.miui.backdrop_sampling_enabled=true"
             fi && "$RP" -n "$key" false 2>/dev/null &&
                 echo "guest_props: $key=false for the session (Android 13's ART: concurrent copying GC; One UI: ${h:-unset})"
         fi
+        # Round 24: Wi-Fi Calling. The image's system build.prop has ro.telephony.iwlan_operation_mode=legacy:
+        # Samsung's EPDG then asks the modem to move the IMS PDN (IPC_NET_DATA_HANDOVER) and One UI 9's modem
+        # never answers (HandoverConnecting timed out, no IKE). AP-assisted, as One UI 9 runs it: Android 13's
+        # telephony and com.sec.epdg (its apassist services; the UI activator points the framework at them)
+        # move the PDN over the IWLAN data service. ONEOS_A13_IWLAN=legacy keeps the image's mode.
+        key=ro.telephony.iwlan_operation_mode
+        h=$(getprop "$key")
+        if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "$h" != AP-assisted ]; then
+            if grep -qxF "$key" "$ADDED" 2>/dev/null || ! getprop | grep -qF "[$key]: ["; then
+                grep -qxF "$key" "$ADDED" 2>/dev/null || printf '%s\n' "$key" >> "$ADDED"
+            else
+                printf '%s=%s\n' "$key" "$h" >> "$OVR"
+            fi && "$RP" -n "$key" AP-assisted 2>/dev/null &&
+                echo "guest_props: $key=AP-assisted for the session (Wi-Fi Calling over One UI 9's modem; was ${h:-unset})"
+        fi
         # Round 19: ONEOS_A13_CAMERA=1 turns the guest's camera stack on (framework_patched.jar's OneOSCam
         # speaks One UI 9's camera interfaces, OneOSHostIn maps One UI 9's cameraserver's calls into the
         # guest; docs/oneui51-camera). Only with a jar that has them (guards.txt says so).

@@ -4394,6 +4394,22 @@ if [ "${ONEOS_GUEST_APP:-1}" = 1 ]; then
         echo "No guest OneOS APK: Volume Up + Volume Down still return"
     fi
 fi
+# Round 24 (oneos-oneui51): Wi-Fi Calling in the Android 13 guest. guest_props.sh runs its IWLAN in
+# AP-assisted mode, as One UI 9 does (One UI 9's modem never answered the image's legacy handover);
+# OneOSA13Iwlan.apk (switcher/overlays/a13_iwlan) names Samsung's com.sec.epdg as the IWLAN data,
+# network and qualified-networks services, which the image's framework leaves empty. Only the APK
+# guards.txt names. ONEOS_A13_IWLAN=legacy leaves it out (and keeps the image's mode).
+if [ "$A13_ON_A17" = 1 ] && [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ -f "$STAGE/OneOSA13Iwlan.apk" ]; then
+    if [ "$(sha256sum "$STAGE/OneOSA13Iwlan.apk" | cut -d' ' -f1)" = "$(awk '$2 == "OneOSA13Iwlan.apk" { print $1 }' "$STAGE/guards.txt" 2>/dev/null)" ]; then
+        mkdir -p "$STAGE/oem/overlay" &&
+            cp "$STAGE/OneOSA13Iwlan.apk" "$STAGE/oem/overlay/OneOSA13Iwlan.apk" &&
+            chmod 755 "$STAGE/oem" "$STAGE/oem/overlay" && chmod 644 "$STAGE/oem/overlay/OneOSA13Iwlan.apk" &&
+            OEM_FILES="$OEM_FILES overlay/OneOSA13Iwlan.apk" &&
+            echo "Android 13 session: Wi-Fi Calling services overlay (OneOSA13Iwlan.apk: com.sec.epdg for IWLAN)"
+    else
+        echo "!!! Android 13 session: OneOSA13Iwlan.apk is not the one guards.txt names; left out (no Wi-Fi Calling)"
+    fi
+fi
 if [ -n "$OEM_FILES" ]; then
     # A stage copy, not a bind of host data: safe to label like a system file.
     $BB chcon -h -R u:object_r:system_file:s0 "$STAGE/oem" 2>/dev/null || true

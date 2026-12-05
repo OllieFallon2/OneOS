@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wi-Fi Calling in the One UI 5.1 (Android 13) guest on One UI 9 (oneos-oneui51, round 24).
+     guest_props.sh runs the guest's IWLAN in AP-assisted mode (One UI 9's modem never answers the
+     legacy handover); Android 13's telephony then binds the IWLAN data, network and qualified-networks
+     services named by these framework strings, which the image leaves empty: Samsung's com.sec.epdg
+     (its apassist IwlanDataService, IwlanNetworkService, EpdgQualifiedNetworksService).
+     guest_prepare.sh puts it in the guest's /oem/overlay. Target SDK 28: a preinstalled overlay below Q
+     is not held to framework-res's overlayable declarations (Android 13's IdmapManager), and these
+     config strings are in none. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="oneos.overlay.a13.iwlan">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
+    <application android:hasCode="false"/>
+    <overlay android:targetPackage="android"
+        android:isStatic="true"
+        android:priority="1"/>
+</manifest>
