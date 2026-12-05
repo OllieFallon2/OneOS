@@ -926,6 +926,7 @@ image_raw() {
 
 set_files() {
     case "$1" in
+        oneui51) echo "EpdgService_patched.apk OneOSA13Iwlan.apk TetheringGoogle_patched.apk a13.com.android.adbd_payload.img a13.com.android.adservices_payload.img a13.com.android.appsearch_payload.img a13.com.android.art_payload.img a13.com.android.btservices_payload.img a13.com.android.cellbroadcast_payload.img a13.com.android.conscrypt_payload.img a13.com.android.extservices_payload.img a13.com.android.i18n_payload.img a13.com.android.ipsec_payload.img a13.com.android.media.swcodec_payload.img a13.com.android.media_payload.img a13.com.android.mediaprovider_payload.img a13.com.android.neuralnetworks_payload.img a13.com.android.ondevicepersonalization_payload.img a13.com.android.os.statsd_payload.img a13.com.android.permission_payload.img a13.com.android.resolv_payload.img a13.com.android.runtime_payload.img a13.com.android.scheduling_payload.img a13.com.android.sdkext_payload.img a13.com.android.tethering_payload.img a13.com.android.tzdata_payload.img a13.com.android.uwb_payload.img a13.com.android.vndk.v33_payload.img a13.com.android.wifi_payload.img a13.com.google.mainline.primary.libs_payload.img a13.com.samsung.android.ipm_payload.img a13.com.samsung.android.shell_payload.img a13.com.samsung.android.spqr_payload.img a13_apex.txt a13_cgroup.rc a13_vendor_dax-default.xml framework_patched.jar guards.txt host_installd.table libbinder32_patched.so libbinder_patched.so libcamera_client_patched.so libsensorservice_patched.so oneos-apex-requires.txt optics.img service.incremental_patched.so services_patched.jar telephony-common_patched.jar vold_patched" ;;
         n6-global-f8) echo "$SET_COMMON oplus-framework_patched.jar OneOSWallpapersFoldGrid.apk cellbroadcast_payload.img framework_patched.jar telephony-common_patched.jar libcamera_client_patched.so samcam.tar Fold8SystemUI.apk Fold8AngleRelay.dex KeKeThemeSpace_patched.apk oplus_odm_ai.tar GlobalVerifiedAddons.tar ColorPanoramicSystemUI.apk" ;;
         n6-f8u) echo "$SET_COMMON oplus-framework_patched.jar OneOSWallpapersFoldGrid.apk cellbroadcast_payload.img framework_patched.jar telephony-common_patched.jar libcamera_client_patched.so samcam.tar Fold8SystemUI.apk Fold8AngleRelay.dex KeKeThemeSpace_patched.apk oplus_odm_ai.tar ColorPanoramicSystemUI.apk" ;;
         x9u-in-1105-sultra) echo "$SET_COMMON oplus-framework_patched.jar cellbroadcast_payload.img framework_patched.jar telephony-common_patched.jar libcamera_client_patched.so samcam.tar KeKeThemeSpace_patched.apk oplus_odm_ai.tar ColorPanoramicSystemUI.apk samcam_a.tar OplusGestureUI_patched.apk OplusGestureUI_patched.apk.src_sha256 framework_patched_oneui95.jar libcamera_client_patched_oneui95.so" ;;
@@ -957,6 +958,7 @@ set_files() {
 # <set>: the image it was built from (scripts/make-overlays.sh, PackageSet.imageId).
 set_image() {
     case "$1" in
+        oneui51) echo oneui51-s911b ;;
         n6-global-f8) echo coloros17-findn6 ;;
         n6-f8u) echo coloros17-findn6 ;;
         x9u-in-1105-sultra) echo coloros17-findx9u-in-1105 ;;
@@ -990,6 +992,7 @@ set_image() {
 # (com.miui.) (data_family).
 image_family() {
     case "$1" in
+        oneui51-s911b) echo oneui ;;
         coloros17-findn6|coloros17-findx9u|coloros17-findx9u-in|coloros17-findx9u-in-1105) echo coloros ;;
         pixel11fold-yogi|pixel11pro-kodiak|pixel9proxl-komodo|evox17-garnet) echo pixel ;;
         pixelos17-onyx) echo pixelos ;;
