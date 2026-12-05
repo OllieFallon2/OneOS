@@ -7654,10 +7654,7 @@ com.google.android.webview com.google.android.trichromelibrary com.sec.imsservic
 com.google.android.providers.media.module com.android.providers.media.module com.samsung.android.incallui"
 PK=$(cmd package list packages 2>/dev/null | sed -n 's/^package://p')
 [ -n "$PK" ] || exit 0
-RUN=$(for p in /proc/[0-9]*; do
-          u=$(stat -c %u "$p" 2>/dev/null); [ "${u:-0}" -ge 10000 ] || [ "${u:-0}" = 1000 ] || [ "${u:-0}" = 1001 ] || continue
-          head -c 200 "$p/cmdline" 2>/dev/null | tr '\0' '\n' | head -n 1
-      done | sed 's/:.*//' | sort -u)
+RUN=$(ps -A -o UID,NAME 2>/dev/null | awk '$1 >= 10000 || $1 == 1000 || $1 == 1001 { sub(/:.*/, "", $2); print $2 }' | sort -u)
 TODO=''
 for pk in $(printf '%s\n' $CORE $RUN ${ONEOS_DEXOPT_EXTRA:-} | sort -u); do
     printf '%s\n' "$PK" | grep -qx "$pk" || continue
