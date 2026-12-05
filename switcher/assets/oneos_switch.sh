@@ -2881,6 +2881,19 @@ while true; do
                 IW=\"timeout 20 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh\"
                 echo \"[UI Activator] Wi-Fi Calling: AP-assisted IWLAN; overlay \$(\$IW /system/bin/cmd overlay list android 2>/dev/null | grep -F oneos.overlay.a13.iwlan | tr -s ' \\n' ' ')\"
                 ( sleep 45; \$IW /system/bin/dumpsys phone 2>/dev/null | grep -iE -m 12 'AccessNetworksManager|QualifiedNetworks|legacy mode|com.sec.epdg|IWLAN' | cut -c1-200 | sed 's/^/[UI Activator] Wi-Fi Calling: /' ) &
+                for k in vowifi_menu_enable wfc_setting_menu1 wfc_call_menu1 wfc_quicksetting_menu1; do
+                    [ \"\$(\$IW /system/bin/settings get system \$k 2>/dev/null)\" = 0 ] && \$IW /system/bin/settings put system \$k 1
+                done
+            elif [ -f $STAGE/data/oneos_a13_on_a17 ]; then
+                # Round 26: Wi-Fi Calling off by default (ONEOS_A13_IWLAN=AP-assisted turns it on). One UI 5.1's legacy
+                # IWLAN never comes up on One UI 9's modem, and AP-assisted left the first registration after boot
+                # without an answer, and the phone without VoLTE for minutes (2026-12-05). The setting is turned off
+                # (EPDG then never tries Wi-Fi) and its menus, Settings entry and Quick Settings tile hidden.
+                IW=\"timeout 20 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh\"
+                \$IW /system/bin/settings put system wifi_call_enable1 0
+                \$IW /system/bin/content update --uri content://iwlansettings/todos/vowifisetting --bind wifi_call_enable:i:0 >/dev/null 2>&1
+                for k in vowifi_menu_enable wfc_setting_menu1 wfc_call_menu1 wfc_quicksetting_menu1; do \$IW /system/bin/settings put system \$k 0; done
+                echo \"[UI Activator] Wi-Fi Calling: off and hidden (legacy IWLAN; setting \$(\$IW /system/bin/settings get system wifi_call_enable1), EPDG \$(\$IW /system/bin/content query --uri content://iwlansettings/todos/vowifisetting --projection wifi_call_enable 2>/dev/null | sed -n 's/.*wifi_call_enable=//p' | head -1), menu \$(\$IW /system/bin/settings get system wfc_setting_menu1))\"
             fi
             # ColorOS's touch idle (OTI) pushes SurfaceFlinger to 240/60 Hz over the
             # 120 Hz policy on this panel (run 29); also staged off by guest_prepare.sh.

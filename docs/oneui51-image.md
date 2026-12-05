@@ -117,3 +117,13 @@ port 7777 through the sec-agree xfrm SA inside the tunnel), after the unprotecte
 the same tunnel; Samsung's 2-minute throttle, then the next PDN registered at once. Not explained yet: the
 addresses differ from One UI 9's last ones, so no stale xfrm selector matches; One UI 9's own Wi-Fi Calling
 registration was live at the switch and never deregistered.
+
+Round 26 (2026-12-05): off by default. On a later boot the first IWLAN registration timed out again (with One UI
+9's Wi-Fi Calling off, so not its stale registration), this time after a handover from a working LTE
+registration (same address, same sec-agree SAs), and AP-assisted mode then kept IMS waiting on Wi-Fi: no VoLTE
+for minutes. The default is the image's legacy mode again (`ONEOS_A13_IWLAN=AP-assisted` brings back the setup
+above); the UI activator turns `wifi_call_enable1` and EPDG's `vowifisetting` off and hides the menus
+(`vowifi_menu_enable`, `wfc_setting_menu1`, `wfc_call_menu1`, `wfc_quicksetting_menu1`). Pattern so far: on the
+first tunnel after boot, sec-agree-protected SIP (ESP transport inside the ePDG tunnel) gets no answer while
+unprotected SIP does; later tunnels carry both. Next: counters along the path (rmnet_dataN tc mirred, epdgN TUN,
+xfrm SA counters) during the first tunnel.

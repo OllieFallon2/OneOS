@@ -2142,10 +2142,12 @@ ro.miui.backdrop_sampling_enabled=true"
         # Samsung's EPDG then asks the modem to move the IMS PDN (IPC_NET_DATA_HANDOVER) and One UI 9's modem
         # never answers (HandoverConnecting timed out, no IKE). AP-assisted, as One UI 9 runs it: Android 13's
         # telephony and com.sec.epdg (its apassist services; the UI activator points the framework at them)
-        # move the PDN over the IWLAN data service. ONEOS_A13_IWLAN=legacy keeps the image's mode.
+        # move the PDN over the IWLAN data service. Off by default since round 26 (the first IWLAN registration
+        # after boot timed out and left the phone without VoLTE; docs/oneui51-image.md): ONEOS_A13_IWLAN=AP-assisted
+        # turns it on, otherwise the image's legacy mode stays and the UI activator turns Wi-Fi Calling off.
         key=ro.telephony.iwlan_operation_mode
         h=$(getprop "$key")
-        if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "$h" != AP-assisted ]; then
+        if [ "${ONEOS_A13_IWLAN:-legacy}" = AP-assisted ] && [ "$h" != AP-assisted ]; then
             if grep -qxF "$key" "$ADDED" 2>/dev/null || ! getprop | grep -qF "[$key]: ["; then
                 grep -qxF "$key" "$ADDED" 2>/dev/null || printf '%s\n' "$key" >> "$ADDED"
             else

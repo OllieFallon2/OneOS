@@ -4398,8 +4398,8 @@ fi
 # AP-assisted mode, as One UI 9 does (One UI 9's modem never answered the image's legacy handover);
 # OneOSA13Iwlan.apk (switcher/overlays/a13_iwlan) names Samsung's com.sec.epdg as the IWLAN data,
 # network and qualified-networks services, which the image's framework leaves empty. Only the APK
-# guards.txt names. ONEOS_A13_IWLAN=legacy leaves it out (and keeps the image's mode).
-if [ "$A13_ON_A17" = 1 ] && [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ -f "$STAGE/OneOSA13Iwlan.apk" ]; then
+# guards.txt names. Only with ONEOS_A13_IWLAN=AP-assisted since round 26 (Wi-Fi Calling is off by default).
+if [ "$A13_ON_A17" = 1 ] && [ "${ONEOS_A13_IWLAN:-legacy}" = AP-assisted ] && [ -f "$STAGE/OneOSA13Iwlan.apk" ]; then
     if [ "$(sha256sum "$STAGE/OneOSA13Iwlan.apk" | cut -d' ' -f1)" = "$(awk '$2 == "OneOSA13Iwlan.apk" { print $1 }' "$STAGE/guards.txt" 2>/dev/null)" ]; then
         mkdir -p "$STAGE/oem/overlay" &&
             cp "$STAGE/OneOSA13Iwlan.apk" "$STAGE/oem/overlay/OneOSA13Iwlan.apk" &&
@@ -7844,7 +7844,7 @@ if [ "$A13_ON_A17" = 1 ]; then
     # own getCid()): cid 0, the IMS PDN request dropped, no IMS at all (2026-12-05). EpdgService_patched.apk
     # (patches/a13_epdg_cid.py) reads getCid(); bound over that exact APK only, and only in AP-assisted mode.
     A13_EPDG="$ROOTFS/system/priv-app/EpdgService/EpdgService.apk"
-    if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ -f "$STAGE/EpdgService_patched.apk" ] &&
+    if [ "${ONEOS_A13_IWLAN:-legacy}" = AP-assisted ] && [ -f "$STAGE/EpdgService_patched.apk" ] &&
         awk '$2 == "EpdgService_patched.apk" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
         if [ "$(sha256sum "$A13_EPDG" 2>/dev/null | cut -d' ' -f1)" = 8b7bdc085279fdb3d1a31a73689dc9725d30a417a9ebbeb921298002ecb56f46 ] &&
             [ "$(sha256sum "$STAGE/EpdgService_patched.apk" | cut -d' ' -f1)" = "$(awk '$2 == "EpdgService_patched.apk" { print $1 }' "$STAGE/guards.txt")" ]; then
