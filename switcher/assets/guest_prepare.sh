@@ -7839,6 +7839,24 @@ if [ "$A13_ON_A17" = 1 ]; then
             echo "!!! Android 13 session: TetheringGoogle.apk or its patched copy is not the expected one; not bound (the hotspot will take the guest down)"
         fi
     fi
+    # Round 25: Wi-Fi Calling in AP-assisted mode (guest_props.sh, OneOSA13Iwlan.apk). Samsung's EPDG took the
+    # IWLAN cid from DataProfile.getProfileId() bits 12-15, where One UI 5.1's framework never puts it (its
+    # own getCid()): cid 0, the IMS PDN request dropped, no IMS at all (2026-12-05). EpdgService_patched.apk
+    # (patches/a13_epdg_cid.py) reads getCid(); bound over that exact APK only, and only in AP-assisted mode.
+    A13_EPDG="$ROOTFS/system/priv-app/EpdgService/EpdgService.apk"
+    if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ -f "$STAGE/EpdgService_patched.apk" ] &&
+        awk '$2 == "EpdgService_patched.apk" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
+        if [ "$(sha256sum "$A13_EPDG" 2>/dev/null | cut -d' ' -f1)" = 8b7bdc085279fdb3d1a31a73689dc9725d30a417a9ebbeb921298002ecb56f46 ] &&
+            [ "$(sha256sum "$STAGE/EpdgService_patched.apk" | cut -d' ' -f1)" = "$(awk '$2 == "EpdgService_patched.apk" { print $1 }' "$STAGE/guards.txt")" ]; then
+            chmod 644 "$STAGE/EpdgService_patched.apk"
+            $BB chcon u:object_r:system_file:s0 "$STAGE/EpdgService_patched.apk" 2>/dev/null || true
+            $BB mount --bind "$STAGE/EpdgService_patched.apk" "$A13_EPDG" &&
+                $BB mount -o remount,bind,ro "$STAGE/EpdgService_patched.apk" "$A13_EPDG" 2>/dev/null
+            echo "Android 13 session: EPDG's IWLAN cid from DataProfile.getCid() (EpdgService_patched.apk)"
+        else
+            echo "!!! Android 13 session: EpdgService.apk or its patched copy is not the expected one; not bound (no Wi-Fi Calling)"
+        fi
+    fi
     # Round 23: /data/sec in the guest's own /data, as One UI's vendor init makes it on the host's
     # (root:vendor_secdir 2770, sec_data_file). The guest has no init of its own for it, and Samsung
     # Camera (vendor_secdir through SEM_MEDIA_CONTENTS) makes its own camera/ under it: without it
