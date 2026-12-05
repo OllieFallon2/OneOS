@@ -599,12 +599,15 @@ object SwitchGates {
         // The chosen image's Android version decides the table (0.4.66: One UI 8.5/8.0 for SDK 36 images).
         // With no system chosen yet, the phone's own (0.4.85: Android 17's table was used, so every
         // One UI 8.5 phone with nothing set up, or with a stage of another file set, read "One UI was updated").
-        val sdk = image?.sdk ?: input.facts.sdk.takeIf { InstalldExpected.carried(it) != null } ?: 37
         // Tester build: One UI 9.5 (SDK 37, codes read at runtime) on One UI 8 takes One UI 8's tables too.
         // Both the tester One UI 9.5-on-8 build and the One UI 5.1 guest read One UI's own installd codes at
         // runtime (their guard jars), so the host table is the one that matters, not the image's SDK.
-        val a17 = Experimental.a17OnA16Pair(input.facts.sdk, image, input.a17OnA16, setId) ||
-            Experimental.a13OnA17Pair(input.facts.sdk, image)
+        val a13OnA17 = Experimental.a13OnA17Pair(input.facts.sdk, image)
+        // The One UI 5.1 guest shares the A17 host's installd, whose table is the host SDK's (37), not the
+        // guest image's SDK 33 (InstalldExpected carries no table for 33, so that would always "differ").
+        val sdk = if (a13OnA17) input.facts.sdk
+            else image?.sdk ?: input.facts.sdk.takeIf { InstalldExpected.carried(it) != null } ?: 37
+        val a17 = Experimental.a17OnA16Pair(input.facts.sdk, image, input.a17OnA16, setId) || a13OnA17
         val p = InstalldExpected.problems(input.installd, if (sdk == 36) input.expectedInstalldA16 else input.expectedInstalld, sdk, a17)
         return if (p.isEmpty()) {
             Finding(
