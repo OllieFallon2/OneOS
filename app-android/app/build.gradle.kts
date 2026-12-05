@@ -191,7 +191,11 @@ val rootScriptSource: File = file("src/full/assets/root/oneos_root.sh")
 // carries a copy of src/full/assets whose oneos_root.sh says ONEOS_A17_ON_A16=1 instead of 0: root's own checks
 // (launch's SDK check, check_table, the pair rows) let that one pair through only in that copy. The copy is made
 // here, at configuration time, because the root script's pin (ROOT_SCRIPT_SHA256 below) is computed here too.
-val a17OnA16: Boolean = (findProperty("oneos.a17OnA16") as String?)?.trim() != "false"
+// Fork: this fork ships only One UI 5.1 (A13 guest on the S23's A17 host), so the One UI 9.5-on-One UI 8 tester
+// path is OFF by default here (upstream defaulted it on). It injected a One UI 9.5 choice into bar-phone profiles
+// whose image and set this fork does not carry, which the image gate (R_IMAGE_NOT_IN_BUILD) then rejected. Build
+// the upstream tester feature with -Poneos.a17OnA16=true if ever needed.
+val a17OnA16: Boolean = (findProperty("oneos.a17OnA16") as String?)?.trim() == "true"
 // 0.5.51 testing APK (owner: "ship it as testing apk to testing topic"): ColorOS 17 for the S22s on One UI 8 only
 // with -Poneos.colorOsOnA16=true and a suffix; normal builds keep it out of the phone list.
 val colorOsOnA16: Boolean = a17OnA16 && (findProperty("oneos.colorOsOnA16") as String?)?.trim() == "true"
