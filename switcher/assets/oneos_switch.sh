@@ -3261,6 +3261,16 @@ while true; do
             # camera open in the 0.4.32 reports waited the 5 s (Infinity-X, Pixel
             # and ColorOS on the S23, S24/S25 Ultra, A56, A57, Z Flip5) and
             # CameraX apps gave up with ERROR_CAMERA_OPEN_TIMEOUT.
+            # oneos-oneui51 round 29: key attestation for an Android 13 guest (patches/OneOSAaid.java). One UI 9's
+            # keystore2 asks sec_key_att_app_id_provider through Android 14's interface; Android 13's system_server
+            # registers the old one, so every key certificate failed and Play Integrity failed every verdict.
+            # ONEOS_A13_AAID=0: off.
+            if [ -f $STAGE/data/oneos_a13_on_a17 ] && [ \"${ONEOS_A13_AAID:-1}\" = 1 ] && [ -f $STAGE/OneOSEdmStub.dex ] && [ ! -L $STAGE/OneOSEdmStub.dex ] &&
+               ! pgrep -f \"OneOSAaid \$PID\" > /dev/null 2>&1; then
+                ($BB nohup $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/env CLASSPATH=/data/oneos_edm_stub.dex /system/bin/app_process /system/bin OneOSAaid \$PID > $STAGE/aaid.log 2>&1 </dev/null &)
+                sleep 2
+                echo \"[UI Activator] key attestation ids: \$(head -n 1 $STAGE/aaid.log 2>/dev/null | tr -d '\n')\"
+            fi
             if [ \"${ONEOS_GUEST_EDM_STUB:-0}\" = 1 ] && [ -f $STAGE/OneOSEdmStub.dex ] && [ ! -L $STAGE/OneOSEdmStub.dex ]; then
                 # Inside the guest like the worker below: started on One UI's side
                 # (uid system) it was gone 45 s after HOME on the Fold8 Ultra and
