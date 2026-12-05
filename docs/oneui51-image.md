@@ -139,3 +139,13 @@ changed), waited 30 s on the PermissionController, whose process never started, 
 never reached `boot_progress_enable_screen`, input dispatch stayed disabled, user 0 never finished unlocking.
 Round 28: off by default (`ONEOS_A13_OPTICS=1` turns it on). Open: why the PermissionController does not start
 during `systemReady` (the same stall as a fresh first boot); fixing that should let the CSC go back on.
+
+## Known broken / left as is (2026-12-05)
+
+- Wi-Fi Calling: off and hidden by default (see above; `ONEOS_A13_IWLAN=AP-assisted` for the experimental setup).
+- SIM manager missing from Settings > Connections (reachable from search): no CSC carrier configuration in the
+  guest (`/optics` off by default, see above).
+- RoleService's default-role grant at boot waits 30 s on a PermissionController that does not start yet; boot
+  continues after the timeout (one frozen lock screen seen with `/optics` on).
+- Camera: native camera API1/NDK clients refused (Java camera2 works); see docs/oneui51-camera/README.md.
+- Not in the image: Google Assistant.
