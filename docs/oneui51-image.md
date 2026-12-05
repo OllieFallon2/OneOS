@@ -93,3 +93,27 @@ found). Every start crashes, including GMS's background binds to
 CustomTabsConnectionService (the random "Chrome keeps stopping"). Fix in the guest: update
 Chrome from the Play Store, which delivers a 64-bit build for a 64-bit-only device.
 WebView (64-bit libmonochrome_64.so) is not affected.
+
+## Wi-Fi Calling (rounds 24-25, 2026-12-05)
+
+One UI 5.1 shipped with `ro.telephony.iwlan_operation_mode=legacy`: Samsung's EPDG asks the modem to move the
+IMS PDN (`IPC_NET_DATA_HANDOVER`), and One UI 9's modem never answers it (HandoverConnecting, SM_TIMEOUT, no IKE).
+The session runs AP-assisted, as One UI 9 does:
+
+- `guest_props.sh` sets `ro.telephony.iwlan_operation_mode=AP-assisted` (`ONEOS_A13_IWLAN=legacy` keeps the image's).
+- `OneOSA13Iwlan.apk` (`switcher/overlays/a13_iwlan`, static RRO in the guest's `/oem/overlay`, target SDK 28 so
+  framework-res's overlayable list does not apply) names `com.sec.epdg` as the IWLAN data, network and
+  qualified-networks services; the image leaves those framework strings empty. Android 13's
+  `cmd overlay fabricate` takes integers only, so a runtime overlay was not an option.
+- `EpdgService_patched.apk` (`patches/a13_epdg_cid.py`): EPDG's apassist `TelephonyAdapter.setupDataCall` read the
+  cid from `DataProfile.getProfileId()` bits 12-15; One UI 5.1's framework keeps it in `getCid()`. Without this
+  the IMS PDN request was dropped (cid 0) and IMS did not register at all, not even over LTE.
+
+Result: IKE with Optus's ePDG (EAP-AKA), the ePDG tunnel (host `eris` via `ctl.start`, `epdgN` TUN, host netd's
+`enableEpdgViaMessage`), IMS registered over IWLAN; Wi-Fi ↔ LTE switching in about 10 s after that.
+
+Open: the first registration after a switch timed out (TimerF) on the protected REGISTER (TCP to the P-CSCF's
+port 7777 through the sec-agree xfrm SA inside the tunnel), after the unprotected REGISTER had its 401 over
+the same tunnel; Samsung's 2-minute throttle, then the next PDN registered at once. Not explained yet: the
+addresses differ from One UI 9's last ones, so no stale xfrm selector matches; One UI 9's own Wi-Fi Calling
+registration was live at the switch and never deregistered.
