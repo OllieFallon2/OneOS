@@ -1599,7 +1599,9 @@ rm -f "$STAGE/data/guest_audio.flag"
 # (zygote_secondary)". Checked once a second while "running" only, it was missed between crashes
 # (init's state is "restarting" there). Now every 0.2 s, "restarting" too, on phones that have it.
 ZS2=0; [ -n "$(getprop init.svc.zygote_secondary)" ] && ZS2=1
-nohup $BB sh -c "n=0; while true; do [ \"\$(getprop init.svc.zygote)\" = \"running\" ] && setprop ctl.stop zygote; if [ $ZS2 = 1 ]; then case \"\$(getprop init.svc.zygote_secondary)\" in running|restarting) setprop ctl.stop zygote_secondary ;; esac; fi; [ ! -f $STAGE/data/oneos_host_sf_frozen ] && [ \"\$(getprop init.svc.surfaceflinger)\" = \"running\" ] && setprop ctl.stop surfaceflinger; n=\$((n + 1)); if [ \$n -ge 5 ]; then n=0; [ \"\$(getprop init.svc.bootanim)\" = \"running\" ] && setprop ctl.stop bootanim; [ -f $STAGE/data/guest_audio.flag ] && [ \"\$(getprop init.svc.audioserver)\" = \"running\" ] && setprop ctl.stop audioserver; for s in dumpstate dumpstatez bugreport bugreportd; do [ \"\$(getprop init.svc.\$s)\" = \"running\" ] && setprop ctl.stop \$s; done; fi; sleep 0.2; done" </dev/null >/dev/null 2>&1 &
+# Round 29 (oneos-oneui51, heat): every 0.2 s for the first 5 minutes (the switch and the guest's boot, where
+# One UI's init brings these back), then every 2 s: 20 processes a second drew a quarter of a core all session.
+nohup $BB sh -c "n=0; m=0; while true; do [ \"\$(getprop init.svc.zygote)\" = \"running\" ] && setprop ctl.stop zygote; if [ $ZS2 = 1 ]; then case \"\$(getprop init.svc.zygote_secondary)\" in running|restarting) setprop ctl.stop zygote_secondary ;; esac; fi; [ ! -f $STAGE/data/oneos_host_sf_frozen ] && [ \"\$(getprop init.svc.surfaceflinger)\" = \"running\" ] && setprop ctl.stop surfaceflinger; n=\$((n + 1)); if [ \$n -ge 5 ]; then n=0; [ \"\$(getprop init.svc.bootanim)\" = \"running\" ] && setprop ctl.stop bootanim; [ -f $STAGE/data/guest_audio.flag ] && [ \"\$(getprop init.svc.audioserver)\" = \"running\" ] && setprop ctl.stop audioserver; for s in dumpstate dumpstatez bugreport bugreportd; do [ \"\$(getprop init.svc.\$s)\" = \"running\" ] && setprop ctl.stop \$s; done; fi; if [ \$m -lt 1500 ]; then m=\$((m + 1)); sleep 0.2; else sleep 2; fi; done" </dev/null >/dev/null 2>&1 &
 sleep 1
 # The session's own copy of One UI's property store, now that One UI's
 # framework is down (guest_props.sh store-on): the guest's persist settings
@@ -2852,6 +2854,13 @@ while true; do
                 else
                     echo \"[UI Activator] refresh rate: DisplayManager's, the user's settings kept\"
                 fi
+            elif [ -f $STAGE/data/oneos_a13_on_a17 ]; then
+                # Round 29 (oneos-oneui51, heat): One UI 5.1 runs the S23's LTPO panel adaptively itself (Motion
+                # smoothness, refresh_rate_mode, re-applied below); a 120 Hz minimum kept the panel at 120 Hz on
+                # every still screen. Peak at the panel's top, no minimum.
+                $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system peak_refresh_rate $GUEST_REFRESH
+                $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system min_refresh_rate 0
+                echo \"[UI Activator] refresh rate: One UI 5.1 adaptive (peak $GUEST_REFRESH, no minimum)\"
             else
                 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system peak_refresh_rate $GUEST_REFRESH
                 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/settings put system min_refresh_rate $GUEST_REFRESH
@@ -5167,14 +5176,17 @@ if [ "$RETURN_MAX" -gt 0 ]; then
         while [ \$t -lt $RETURN_MAX ]; do
             # 0.5.28: an app's kernel tool (libtimer.so, see the preflight) started during the session is
             # stopped too (S24 Ultra e4e21a83: the kernel panicked in such a thread 8 minutes in).
-            for ex in /proc/[0-9]*/exe; do
-                tt=\$(readlink \$ex 2>/dev/null) || continue
-                case \"\${tt% (deleted)}\" in */libtimer.so)
-                    tp=\${ex%/exe}; tp=\${tp##*/}
+            # Round 29 (oneos-oneui51, heat): one ls over /proc instead of a readlink process per task (about a
+            # thousand forks every 10 s; with the SurfaceFlinger count below this watcher drew two thirds of a core
+            # all session, 2026-12-05), and after the first 5 minutes once a minute.
+            if [ \$total -lt 300 ] || [ \$((total % 60)) = 0 ]; then
+                $BB ls -l /proc/[0-9]*/exe 2>/dev/null | $BB grep 'libtimer\\.so' | while read -r l; do
+                    tp=\${l#*/proc/}; tp=\${tp%%/*}
+                    case \"\$tp\" in ''|*[!0-9]*) continue ;; esac
                     kill -s KILL \$tp 2>/dev/null
-                    echo \"\$(date) stopped an app's kernel tool started during the session: pid \$tp (\$tt)\" ;;
-                esac
-            done
+                    echo \"\$(date) stopped an app's kernel tool started during the session: pid \$tp (\${l##*-> })\"
+                done
+            fi
             # The 10 s wait ends early on a request. Run 34: Volume Up + Volume
             # Down were held 3 s from 16:43:56, but the request was handled only
             # at 16:44:06 (the rest of this wait, then the diagnostics and the
@@ -5625,7 +5637,13 @@ if [ "$RETURN_MAX" -gt 0 ]; then
                     exec /system/bin/sh $STAGE/return_to_oneui.sh
                 fi
             fi
-            failed=\$(timeout 10 logcat -d -b main -s SurfaceFlinger 2>/dev/null | grep -c 'presentOrValidate failed\|executeCommands failed')
+            # Round 29 (heat): each count read logd's whole main buffer; the first 10 minutes only (the composer
+            # rejections it watches come with the boot or a new panel, and HW overlays work on the S23).
+            if [ \$total -lt 600 ]; then
+                failed=\$(timeout 10 logcat -d -b main -s SurfaceFlinger 2>/dev/null | grep -c 'presentOrValidate failed\|executeCommands failed')
+            else
+                failed=\$prev_failed
+            fi
             # Only failures since the last check: a burst early in the boot must
             # not end a session that recovered.
             new_failed=\$((failed - prev_failed)); [ \$new_failed -lt 0 ] && new_failed=\$failed; prev_failed=\$failed
