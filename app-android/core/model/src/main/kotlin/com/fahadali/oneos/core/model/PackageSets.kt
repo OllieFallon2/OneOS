@@ -183,6 +183,8 @@ object PackageSets {
     const val ID_OXYGEN17_PAD = "oxygen17pad"
     const val ID_PIXELOS = "pixelos"
     const val ID_EVOX = "evox"
+    /** oneos-oneui51 fork: the One UI 5.1 (Android 13) guest on the Galaxy S23. */
+    const val ID_ONEUI51 = "oneui51"
 
     /** Never mounted (guest_prepare.sh only keeps the host module); left out of every set. */
     const val TETHERING = "tethering_payload.img"
@@ -1162,7 +1164,74 @@ object PackageSets {
         approxBytes = 712_118_701L + 50_186_082L,
     )
 
-    val ALL: List<PackageSet> = listOf(N6_GLOBAL_F8, N6_F8U, X9U_IN_1105_SULTRA, PIXEL_F8U, PIXEL_SULTRA, PIXEL_F8, PIXEL9_SULTRA, INFINITYX, HYPER_F8U, HYPER_HK, NOTHING_F8U, NOTHING_A, OXYGEN16, OXYGEN17_PAD, ORIGINOS, LINEAGE, ONEUI95, ONEUI95_F8, ONEUI95_A16, X9U_IN_1105_A16, PIXELOS, EVOX)
+    /**
+     * oneos-oneui51 fork: One UI 5.1 (Android 13, [Images.ID_ONEUI51_S23]) as a guest on the Galaxy S23's own
+     * One UI 9. The guard jars (services/framework/telephony) read One UI 9's binder, installd and servicemanager
+     * numbering at runtime and repair key attestation (guards.txt, patches/); the 30 a13.*_payload.img are the
+     * image's own Android 13 APEX modules, loop-mounted for the guest (guest_prepare.sh, A13_ON_A17). The session
+     * scripts are shipped separately (sessionScripts in app/build.gradle.kts), not in this set.
+     */
+    val ONEUI51 = PackageSet(
+        id = ID_ONEUI51,
+        imageId = Images.ID_ONEUI51_S23,
+        sourceDir = "out/oneui51-s911b",
+        files = listOf(
+        PackageFile("EpdgService_patched.apk", FileRole.GUARD_LIBRARY),
+        PackageFile("OneOSA13Iwlan.apk", FileRole.GUARD_LIBRARY),
+        PackageFile("TetheringGoogle_patched.apk", FileRole.GUARD_LIBRARY),
+        PackageFile("a13.com.android.adbd_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.adservices_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.appsearch_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.art_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.btservices_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.cellbroadcast_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.conscrypt_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.extservices_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.i18n_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.ipsec_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.media.swcodec_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.media_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.mediaprovider_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.neuralnetworks_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.ondevicepersonalization_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.os.statsd_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.permission_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.resolv_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.runtime_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.scheduling_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.sdkext_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.tethering_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.tzdata_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.uwb_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.vndk.v33_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.android.wifi_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.google.mainline.primary.libs_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.samsung.android.ipm_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.samsung.android.shell_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13.com.samsung.android.spqr_payload.img", FileRole.APEX_PAYLOAD),
+        PackageFile("a13_apex.txt", FileRole.GUEST_FIX),
+        PackageFile("a13_cgroup.rc", FileRole.GUEST_FIX),
+        PackageFile("a13_vendor_dax-default.xml", FileRole.GUEST_FIX),
+        PackageFile("framework_patched.jar", FileRole.GUARD_JAR),
+        PackageFile("guards.txt", FileRole.GUARDS),
+        PackageFile("host_installd.table", FileRole.GUEST_FIX),
+        PackageFile("libbinder32_patched.so", FileRole.GUARD_LIBRARY),
+        PackageFile("libbinder_patched.so", FileRole.GUARD_LIBRARY),
+        PackageFile("libcamera_client_patched.so", FileRole.GUARD_LIBRARY),
+        PackageFile("libsensorservice_patched.so", FileRole.GUEST_FIX),
+        PackageFile("oneos-apex-requires.txt", FileRole.GUEST_FIX),
+        PackageFile("optics.img", FileRole.GUARD_LIBRARY),
+        PackageFile("service.incremental_patched.so", FileRole.GUARD_LIBRARY),
+        PackageFile("services_patched.jar", FileRole.GUARD_JAR),
+        PackageFile("telephony-common_patched.jar", FileRole.GUARD_JAR),
+        PackageFile("vold_patched", FileRole.GUARD_EXECUTABLE),
+        ),
+        omitted = emptyList(),
+        approxBytes = 458_290_751L,
+    )
+
+    // oneos-oneui51 fork: only the One UI 5.1 set is offered.
+    val ALL: List<PackageSet> = listOf(ONEUI51)
 
     fun byId(id: String, sets: List<PackageSet> = ALL): PackageSet? = sets.firstOrNull { it.id == id }
 }

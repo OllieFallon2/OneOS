@@ -229,6 +229,8 @@ object Profiles {
      * OxygenOS 16). A phone with both kinds of system takes it only while it is on One UI 9 (the Android version gate).
      */
     private val ONEUI95_CHOICE = ImageChoice(Images.ID_ONEUI95, PackageSets.ID_ONEUI95, tested = false)
+    // oneos-oneui51 fork: One UI 5.1 (Android 13) on the Galaxy S23, tested on SM-S911B / One UI 9.
+    private val ONEUI51_CHOICE = ImageChoice(Images.ID_ONEUI51_S23, PackageSets.ID_ONEUI51, tested = true)
     /** 0.5.35: the Z Fold8's own One UI 9.5 set, with Josh's Fold8 files ([PackageSets.ONEUI95_F8]). */
     private val ONEUI95_F8_CHOICE = ImageChoice(Images.ID_ONEUI95, PackageSets.ID_ONEUI95_F8, tested = false)
     /** Tester builds: One UI 9.5 on a One UI 8 phone, with the image's own modules One UI 8 cannot lend ([PackageSets.ONEUI95_A16]). */
@@ -571,16 +573,16 @@ object Profiles {
      * Flip5: Infinity-X started on an S23 once the HIDL-only phones got the
      * hwservicemanager marker (guest_prepare.sh), which Pixel lacks as well.
      */
-    val S_8550 = withPixelOs(PhoneProfile(
+    // oneos-oneui51 fork: the Galaxy S23 (SM-S911B) offers only One UI 5.1.
+    val S_8550 = PhoneProfile(
         id = ID_S_8550,
         label = "Galaxy S23",
         modelPrefix = "SM-S911",
         codename = "dm1q",
         socModel = "SM8550",
         form = FormFactor.BAR,
-        choices = listOf(X9U_IN_1105_CHOICE.copy(tested = true), PIXEL9_CHOICE, INFINITYX_CHOICE, LINEAGE_CHOICE, HYPEROS_CHOICE, HYPEROS_HK_CHOICE.copy(tested = true), OXYGEN16_CHOICE, NOTHING_CHOICE, ORIGINOS_CHOICE) + ONEUI95_CHOICE.copy(tested = true), // 0.5.19: Nothing OS (Metroid) at the owner's request, untested
-        notes = listOf(EXPECT_NO_START),
-    ))
+        choices = listOf(ONEUI51_CHOICE),
+    )
 
     val S_PLUS_8550 = withPixelOs(PhoneProfile(
         id = ID_S_PLUS_8550,
@@ -1497,16 +1499,8 @@ object Profiles {
     val TABLETS: List<PhoneProfile> = listOf(TAB_S9, TAB_S10_FE, TAB_S10_FE_WIFI, TAB_S10_FE_PLUS_WIFI, TAB_S12_ULTRA, TAB_S9_FE_PLUS, TAB_S9_FE, TAB_S9_FE_5G, TAB_S9_ULTRA, TAB_S11, TAB_S11_ULTRA)
 
     /** Every profile with the choices of a normal build ([BUILT_IN] unless this is a tester build). */
-    val STABLE: List<PhoneProfile> = listOf(
-        F8U, S_ULTRA_8850, S_ULTRA_8750, S_8750, FOLD7, S_PLUS_8750, FOLD8,
-        S_8850, S_8850_JP, S_ULTRA_8650, S_8650, S_8550, S_PLUS_8550, S_PLUS_8850,
-        S_PLUS_9965, FLIP7, A56, A57, FLIP5, FOLD6, A07, FLIP8, A36, FOLD5, FOLD4,
-        S_ULTRA_8550, FLIP6, S_9945, S_EDGE_8750, S_FE_9945, A26, A17, A16, S_9965, A16_4G, A16_S166, A35, A54, A27, A17_5G, FLIP7_FE,
-        A06, A07_5G, A15, A24, A25, A33, A34, A53, E55, S_FE_9925, S_FE_8450, S_PLUS_9925, S_ULTRA_9925, S_ULTRA_8450,
-        A55, S25_FE, S_8450, M55S, S_ULTRA_8450_JP, S_PLUS_9945, S_ULTRA_8550_JP, S_9925, A16_MTK, S_8550_JP, M35, M36, A15_5G, S_PLUS_8650,
-        S26_FE, S_PLUS_8450, TAB_S9, TAB_S10_FE, TAB_S10_FE_WIFI, TAB_S10_FE_PLUS_WIFI, TAB_S12_ULTRA, TAB_S9_FE_PLUS, TAB_S9_FE, TAB_S9_FE_5G, TAB_S9_ULTRA, TAB_S11, TAB_S11_ULTRA,
-        S_8750_JP,
-    )
+    // oneos-oneui51 fork: only the Galaxy S23 (SM-S911B) is supported.
+    val STABLE: List<PhoneProfile> = listOf(S_8550)
 
     /**
      * Experimental tester builds ([Experimental.a17OnA16], -Poneos.a17OnA16=true): One UI 9.5 offered last on every
