@@ -140,6 +140,41 @@ never reached `boot_progress_enable_screen`, input dispatch stayed disabled, use
 Round 28: off by default (`ONEOS_A13_OPTICS=1` turns it on). Open: why the PermissionController does not start
 during `systemReady` (the same stall as a fresh first boot); fixing that should let the CSC go back on.
 
+## Heat (round 29, 2026-12-05)
+
+The phone stayed warm in One UI 5.1 where One UI 9 cooled down. What was found and changed:
+
+- **Framework and system_server ran JIT-compiled.** OneOS binds its own `framework.jar`, `services.jar` and
+  `telephony-common.jar`, so the image's boot image and system_server odex no longer match. `guest_start.sh`'s
+  odrefresh step rebuilt them, but (a) the image's `boot-image.prof`/`services.jar.prof` name the image's dex
+  checksums, so dex2oat dropped the framework's part ("Dex checksum mismatch while verifying profile": boot.oat
+  6.5 MB, the framework not in it); (b) the 32-bit boot image aborts dex2oat (`image_writer.cc:3141`) and odrefresh
+  stopped before the system_server jars; (c) `odrefresh --compile` removes everything in apexdata while the factory
+  ART module has a boot image on /system, so all of it was rebuilt (40 s of eight cores) at every boot. Now:
+  `guest_prepare.sh` keeps the image's own jars in the guest's `/data/oneos_prof/orig`; `guest_start.sh` makes
+  matching profiles with the ART module's profman and binds them, runs `odrefresh --zygote-arch=zygote64
+  --force-compile` once, and then skips odrefresh while the jars and profiles are unchanged
+  (`apexdata/com.android.art/oneos_jars`, `oneos_prof_key`). boot.oat 17 MB, `services.jar` odex 88 MB.
+- **Every app ran from its vdex (status verify).** The guest's package manager cannot compile: installd is One UI
+  9's and OneOS blocks its dexopt call. `/data/local/tmp/oneos_app_dexopt.sh` (written by `guest_prepare.sh`, run by
+  the app storage loop 2 and 33 minutes after boot) asks the package manager anyway only to read each APK's class
+  loader context from its "Running dexopt" log line, then runs dex2oat64 itself (`speed`, 3 threads on the little
+  cores, nice 10) for the apps with a process and a core list; once per APK and boot image (`/data/oneos_dexopt.list`,
+  log `/data/oneos_dexopt.log`). `ONEOS_A13_DEXOPT=0` turns it off. `speed` odex files are large (Play Store
+  259 MB): budget a few GB.
+- **Session loops.** Idle with the screen on, about 0.6 cores and 18-24 process starts a second, most of it OneOS's
+  own shell loops. Slower after boot: watchdog feeder (2 s -> 15 s while a system_server holds /dev/watchdog),
+  UI activator wait (2 -> 10 s), zygote keeper (2 -> 5 s), return-key watcher check (5 -> 15 s), heat cap
+  (10 -> 30 s), host net loop (60 -> 120 s), guest app storage loop (10 -> 30 s after 3 min), audio keeper
+  (3 -> 10 s after 5 min), session watcher's request poll (1 -> 5 s after 5 min, libtimer scan once a minute).
+  The panel keeper is off for this image (One UI's adaptive 24 Hz on a still screen is right; it kicked every
+  30 s for nothing); the stereo helper is off where the guest's own libaudioflinger has DualSpkControl (it turned
+  the earpiece amplifier back on 55 times a day, an app_process each time); `ONEOS_DIAG=0` skips the three
+  rounds of boot diagnostics (about 40 dumpsys each). Logging: `ONEOS_FULL_LOGS=0`, `ONEOS_VERBOSE_BOOT=0`.
+- **MMS over mobile data**: OneOS's rule 14999 (table 4242) took the MMS socket, which is explicitly bound to the
+  MMS network, onto the default route; the rule now matches only sockets without the explicitly-selected fwmark bit
+  (`fwmark 0x0/0x10000`). The MMSC answers 200 OK.
+
 ## Known broken / left as is (2026-12-05)
 
 - Wi-Fi Calling: off and hidden by default (see above; `ONEOS_A13_IWLAN=AP-assisted` for the experimental setup).

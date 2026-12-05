@@ -3714,7 +3714,7 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
         A13ODR=1; ODR_ARGS="--zygote-arch=${ONEOS_GUEST_ODR_ZYGOTE:-zygote64}"
         PO=/data/oneos_prof; PM=/apex/com.android.art/bin/profman
         # The image's own profiles again (a soft reboot of the guest runs this in the same namespace).
-        umount /system/etc/boot-image.prof 2>/dev/null; umount /system/framework/services.jar.prof 2>/dev/null
+        "$BB" umount /system/etc/boot-image.prof 2>/dev/null; "$BB" umount /system/framework/services.jar.prof 2>/dev/null
         PIN=$(ls -lnL /system/framework/framework.jar /system/framework/services.jar /system/framework/telephony-common.jar \
                   $PO/orig/framework.jar $PO/orig/services.jar $PO/orig/telephony-common.jar \
                   /system/etc/boot-image.prof /system/framework/services.jar.prof 2>/dev/null | awk '{ print $5, $6, $7, $NF }' | cksum | awk '{ print $1 "-" $2 }')
@@ -3744,8 +3744,8 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
             fi
         fi
         if [ -s $PO/boot-image.prof ] && [ -s $PO/services.jar.prof ] && [ "$(cat $PO/key 2>/dev/null)" = "$PIN" ]; then
-            mount --bind $PO/boot-image.prof /system/etc/boot-image.prof 2>/dev/null &&
-                mount --bind $PO/services.jar.prof /system/framework/services.jar.prof 2>/dev/null && PKEY=$PIN
+            "$BB" mount --bind $PO/boot-image.prof /system/etc/boot-image.prof 2>/dev/null &&
+                "$BB" mount --bind $PO/services.jar.prof /system/framework/services.jar.prof 2>/dev/null && PKEY=$PIN
         fi
     fi
     t0=$(date +%s)
