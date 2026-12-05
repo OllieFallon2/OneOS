@@ -1214,7 +1214,8 @@ object PackageSets {
         PackageFile("a13_vendor_dax-default.xml", FileRole.GUEST_FIX),
         PackageFile("framework_patched.jar", FileRole.GUARD_JAR),
         PackageFile("guards.txt", FileRole.GUARDS),
-        PackageFile("host_installd.table", FileRole.GUEST_FIX),
+        // host_installd.table is NOT a set file: the app derives it live (InstalldTableFormat) and sends it via
+        // the TABLE verb; check_table validates it. Keeping it as a set file made RECEIVE/finish reject it.
         PackageFile("libbinder32_patched.so", FileRole.GUARD_LIBRARY),
         PackageFile("libbinder_patched.so", FileRole.GUARD_LIBRARY),
         PackageFile("libcamera_client_patched.so", FileRole.GUARD_LIBRARY),
