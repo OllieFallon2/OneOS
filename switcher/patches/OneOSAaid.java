@@ -45,6 +45,11 @@ public final class OneOSAaid {
  }
 
  private static void answer(int uid, Parcel reply) throws Exception {
+  // Taken at the first request: this starts with the guest's system_server, before its package service.
+  if (pm == null) {
+   Object b = Class.forName("android.os.ServiceManager").getMethod("waitForService", String.class).invoke(null, "package");
+   pm = Class.forName("android.content.pm.IPackageManager$Stub").getMethod("asInterface", IBinder.class).invoke(null, b);
+  }
   String[] pkgs = (String[]) getPackagesForUid.invoke(pm, uid);
   if (pkgs == null || pkgs.length == 0) {
    reply.writeException(sse(ERROR_GET_ATTESTATION_APPLICATION_ID_FAILED, "No package for uid: " + uid));
@@ -85,8 +90,6 @@ public final class OneOSAaid {
  public static void main(String[] args) throws Exception {
   final int guest = Integer.parseInt(args[0]);
   Looper.prepareMainLooper();
-  Class<?> at = Class.forName("android.app.ActivityThread");
-  pm = at.getMethod("getPackageManager").invoke(null);
   Class<?> ipm = Class.forName("android.content.pm.IPackageManager");
   getPackagesForUid = ipm.getMethod("getPackagesForUid", int.class);
   getPackageInfo = ipm.getMethod("getPackageInfo", String.class, long.class, int.class);
@@ -134,12 +137,13 @@ public final class OneOSAaid {
    }
   } };
   ensure.run();
+  final long t0 = SystemClock.elapsedRealtime();
   final Handler h = new Handler(Looper.myLooper());
   h.postDelayed(new Runnable() { public void run() {
    if (!new File("/proc/" + guest).exists()) { System.out.println("EXIT guest " + guest + " gone"); System.out.flush(); System.exit(0); }
    ensure.run();
-   h.postDelayed(this, 5000);
-  } }, 5000);
+   h.postDelayed(this, SystemClock.elapsedRealtime() - t0 < 180000 ? 1000 : 10000);
+  } }, 1000);
   Looper.loop();
  }
 }

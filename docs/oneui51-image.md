@@ -175,6 +175,26 @@ The phone stayed warm in One UI 5.1 where One UI 9 cooled down. What was found a
   MMS network, onto the default route; the rule now matches only sockets without the explicitly-selected fwmark bit
   (`fwmark 0x0/0x10000`). The MMSC answers 200 OK.
 
+## Key attestation and Play Integrity (round 29, 2026-12-05)
+
+Every Play Integrity verdict failed in the guest, basic included (TIDAL: "You have been blocked" at sign-in), while
+the Android 16/17 images pass with genuine certificates. One UI 9's keystore2 is shared with the guest; to attest a
+key it asks `sec_key_att_app_id_provider` which app the caller is, through Android 14's
+`android.security.keystore.IKeyAttestationApplicationIdProvider`. Android 13's SystemServer registers that name with
+the old `android.security.keymaster` interface: keystore2 got "Binder invocation to an incorrect interface" (a
+SecurityException, so `keystore_attestation_id.cpp` never drops its cached binder) and "get_aaid returned status
+27" for every key. Fixed by:
+
+- `patches/OneOSAaid.java` (in `OneOSEdmStub.dex`): answers the name with the Android 14+ interface and parcel layout
+  (packages of the uid, long version codes, raw signing certificates), started by the UI activator as soon as the
+  guest system_server exists; registers itself again when another binder holds the name. `ONEOS_A13_AAID=0`: off.
+- `patches/a13_aaid_name.py`: the guest's own registration in `services_patched.jar` renamed to
+  `sec_key_att_app_id_oneosa13` (same-length dex string, checksum and signature recomputed), so keystore2's first
+  live provider in a session is OneOSAaid.
+
+Remote key provisioning (`IRemoteProvisioning`) is not there in the guest either; keystore2 then uses the factory
+attestation key.
+
 ## Known broken / left as is (2026-12-05)
 
 - Wi-Fi Calling: off and hidden by default (see above; `ONEOS_A13_IWLAN=AP-assisted` for the experimental setup).
