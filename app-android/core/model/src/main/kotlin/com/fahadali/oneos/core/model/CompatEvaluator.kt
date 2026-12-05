@@ -68,6 +68,7 @@ object CompatEvaluator {
         val offered = profile?.choices.orEmpty().mapNotNull { c -> Images.byId(c.imageId, images)?.let { c to it } }
         val choice = offered.firstOrNull { it.second.sdk == f.sdk }?.first
             ?: offered.firstOrNull { Experimental.a17OnA16Pair(f.sdk, it.second, a17OnA16, it.first.packageSetId) }?.first // tester build
+            ?: offered.firstOrNull { Experimental.a13OnA17Pair(f.sdk, it.second) }?.first // oneos-oneui51 fork
             ?: profile?.choices?.firstOrNull()
         val image = choice?.let { Images.byId(it.imageId, images) }
         val set = choice?.let { PackageSets.byId(it.packageSetId, sets) }
@@ -215,6 +216,14 @@ object CompatEvaluator {
                 "This phone runs Android ${f.androidRelease.ifEmpty { AndroidRelease.name(f.sdk) }} (SDK ${f.sdk}); One UI 9.5 is " +
                     "Android 17 (SDK 37). This test build lets it start next to One UI 8 anyway: the camera is off in it, " +
                     "and parts of One UI 9.5 may not work. The phone's other systems need One UI's own Android version.",
+            )
+        } else if (matching.isEmpty() && Experimental.a13OnA17Offered(f.sdk, profile, images)) {
+            // oneos-oneui51 fork: One UI 5.1 (Android 13) as a guest on this Android 17 phone.
+            out += Finding(
+                ID_ANDROID_EXPERIMENTAL, Level.WARN, "One UI 5.1 (Android 13) on Android ${AndroidRelease.name(f.sdk)}",
+                "This phone runs Android ${f.androidRelease.ifEmpty { AndroidRelease.name(f.sdk) }} (SDK ${f.sdk}); One UI 5.1 is " +
+                    "Android 13 (SDK 33). It runs as a guest alongside One UI 9, and the One UI 5.1 package set handles the " +
+                    "system-service differences.",
             )
         } else if (matching.isEmpty()) {
             val sdks = candidates.map { it.sdk }.distinct().sorted()

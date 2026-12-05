@@ -505,8 +505,18 @@ object SwitchGates {
         // this phone's One UI can run.
         val experimental = Experimental.a17OnA16Pair(f.sdk, image, a17OnA16, setId) ||
             (image == null && f.sdk !in sdks && Experimental.a17OnA16Offered(f.sdk, profile, a17OnA16, images))
+        // oneos-oneui51 fork: One UI 5.1 (Android 13) as a guest on the Android 17 S23. Allowed (WARN), not blocked.
+        val a13 = Experimental.a13OnA17Pair(f.sdk, image) ||
+            (image == null && f.sdk !in sdks && Experimental.a13OnA17Offered(f.sdk, profile, images))
         return if (f.sdk in sdks) {
             Finding(ID_ANDROID, Level.OK, "Android ${AndroidRelease.name(f.sdk)}", "SDK ${f.sdk}, the same as the image.")
+        } else if (a13) {
+            Finding(
+                ID_ANDROID, Level.WARN, "One UI 5.1 (Android 13) on your Android $have",
+                "Your phone runs Android $have (SDK ${f.sdk}); One UI 5.1 is Android 13 (SDK 33). It runs as a guest " +
+                    "alongside One UI 9, and the One UI 5.1 package set handles the system-service differences.",
+                R_ANDROID_EXPERIMENTAL,
+            )
         } else if (experimental) {
             Finding(
                 ID_ANDROID, Level.WARN, "Experimental: One UI 9.5 on Android $have",
@@ -591,7 +601,10 @@ object SwitchGates {
         // One UI 8.5 phone with nothing set up, or with a stage of another file set, read "One UI was updated").
         val sdk = image?.sdk ?: input.facts.sdk.takeIf { InstalldExpected.carried(it) != null } ?: 37
         // Tester build: One UI 9.5 (SDK 37, codes read at runtime) on One UI 8 takes One UI 8's tables too.
-        val a17 = Experimental.a17OnA16Pair(input.facts.sdk, image, input.a17OnA16, setId)
+        // Both the tester One UI 9.5-on-8 build and the One UI 5.1 guest read One UI's own installd codes at
+        // runtime (their guard jars), so the host table is the one that matters, not the image's SDK.
+        val a17 = Experimental.a17OnA16Pair(input.facts.sdk, image, input.a17OnA16, setId) ||
+            Experimental.a13OnA17Pair(input.facts.sdk, image)
         val p = InstalldExpected.problems(input.installd, if (sdk == 36) input.expectedInstalldA16 else input.expectedInstalld, sdk, a17)
         return if (p.isEmpty()) {
             Finding(

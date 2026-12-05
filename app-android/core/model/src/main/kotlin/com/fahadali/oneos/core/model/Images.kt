@@ -741,8 +741,6 @@ object Images {
         family = SystemFamily.PIXEL,
     )
 
-    val ALL: List<ImageRef> = listOf(FIND_N6, FIND_X9U_IN_1105, PIXEL_YOGI, PIXEL_KODIAK, PIXEL_KOMODO, INFINITYX, HYPEROS_LHASA, HYPEROS_HONGKONG, NOTHING_METROID, NOTHING_ASTEROIDS, OXYGEN16, OXYGEN17_PAD, ORIGINOS7, LINEAGE24, ONEUI95, PIXELOS_ONYX, EVOX_GARNET)
-
     /**
      * One UI 5.1 (oneos-oneui51 fork, 2026-12-04): Android 13 (SDK 33) from the Galaxy S23's own firmware,
      * S911BXXS3AWIF (XSA, security patch 2023-10-01). system, system_ext and product in MysticGSI's merged layout
@@ -751,11 +749,10 @@ object Images {
      * kept; built with the fork's tools/erofs2ext4.py, not MysticGSI, and no debloat. Raw image checked with
      * e2fsck -fn and sampled file by file against the firmware's EROFS partitions.
      *
-     * Deliberately NOT in [ALL] and offered by no phone: [CompatEvaluator] requires a guest's SDK to equal the
-     * host's (37 on One UI 9), and the fork's research shows why that rule protects the phone here. One UI 9's
-     * servicemanager and keystore2 number their binder methods differently from Android 13 (an Android 13
-     * IKeystoreMaintenance.getState would run One UI 9's clearNamespace), and no package set guards that yet.
-     * [ImageIdentifier.identify] names it, so a picked file is refused with that reason.
+     * Offered on the Galaxy S23 (SM-S911B) through the [PackageSets.ONEUI51] set, which guards the binder-numbering
+     * and keystore2 differences One UI 9 has from Android 13. [CompatEvaluator] normally requires a guest's SDK to
+     * equal the host's (37 on One UI 9); this image is the one allowed exception (an Android 13 guest on the One UI 9
+     * S23), gated to this device and set.
      */
     val ONEUI51_S23 = ImageRef(
         id = ID_ONEUI51_S23,
@@ -763,7 +760,7 @@ object Images {
         shortName = "Galaxy S23 (One UI 5.1)",
         name = "One UI 5.1",
         variant = null,
-        blurb = "Samsung's One UI 5.1 (Android 13) from the Galaxy S23 itself. Not supported yet.",
+        blurb = "Samsung's One UI 5.1 (Android 13) from the Galaxy S23 itself, run as a guest on your One UI 9 S23.",
         downloadUrl = null,
         sdk = 33,
         buildId = "S911BXXS3AWIF",
@@ -780,8 +777,12 @@ object Images {
         family = SystemFamily.ONEUI,
     )
 
-    /** Images this build recognises by size and hash but never sets up (see [ONEUI51_S23]). */
-    val NOT_YET: List<ImageRef> = listOf(ONEUI51_S23)
+    // oneos-oneui51 fork: this build offers only the Galaxy S23's own One UI 5.1. Every other OneOS image
+    // (ColorOS, Pixel, HyperOS, Nothing, OxygenOS, OriginOS, Lineage, One UI 9.5, PixelOS, EvolutionX) was removed.
+    val ALL: List<ImageRef> = listOf(ONEUI51_S23)
+
+    /** Images this build recognises by size and hash but never sets up. None in the oneos-oneui51 fork. */
+    val NOT_YET: List<ImageRef> = emptyList()
 
     fun byId(id: String, images: List<ImageRef> = ALL): ImageRef? = images.firstOrNull { it.id == id }
 

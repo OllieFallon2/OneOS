@@ -45,4 +45,21 @@ object Experimental {
     /** [profile] offers One UI 9.5 to this SDK [hostSdk] phone in a build with [on] (no system chosen yet). */
     fun a17OnA16Offered(hostSdk: Int, profile: PhoneProfile?, on: Boolean = a17OnA16, images: List<ImageRef> = Images.ALL): Boolean =
         profile != null && profile.choices.any { a17OnA16Pair(hostSdk, Images.byId(it.imageId, images), on, it.packageSetId) }
+
+    /**
+     * oneos-oneui51 fork: One UI 5.1 ([Images.ID_ONEUI51_S23], Android 13, SDK 33) as a guest on the Galaxy S23's
+     * own One UI 9 (Android 17, SDK 37). Unlike [a17OnA16] this is not a tester flag: it is the whole purpose of
+     * this build and is always on. The [PackageSets.ID_ONEUI51] set's guard jars read One UI 9's binder/installd
+     * numbering at runtime (services_patched.jar, patches/guest_installd_abi.py) and repair key attestation
+     * (OneOSAaid), so the SDK-mismatch rule that protects every other image does not apply to this one pairing.
+     */
+    const val A13_IMAGE_SDK = 33
+    const val A13_HOST_SDK = 37
+
+    fun a13OnA17Pair(hostSdk: Int, image: ImageRef?): Boolean =
+        hostSdk == A13_HOST_SDK && image != null && image.id == Images.ID_ONEUI51_S23 && image.sdk == A13_IMAGE_SDK
+
+    /** [profile] offers One UI 5.1 to this SDK [hostSdk] phone (no system chosen yet). */
+    fun a13OnA17Offered(hostSdk: Int, profile: PhoneProfile?, images: List<ImageRef> = Images.ALL): Boolean =
+        profile != null && profile.choices.any { a13OnA17Pair(hostSdk, Images.byId(it.imageId, images)) }
 }
