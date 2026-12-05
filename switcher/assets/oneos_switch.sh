@@ -286,7 +286,9 @@ done
 # the binder ABI bridge, the guest vold as gvld and every module of the image staged. Checked here, before One
 # UI's framework is stopped (guest_prepare.sh checks it all again).
 if grep -q '^# Android 13 image (oneos-oneui51 fork)' "$STAGE/guards.txt" 2>/dev/null || [ -f "$STAGE/a13_apex.txt" ]; then
-    [ "${ONEOS_A13_ON_A17:-0}" = 1 ] || refuse "this stage is an Android 13 set: experimental, starts only with ONEOS_A13_ON_A17=1"
+    # Fork: this fork ships only the A13-on-A17 session, so it is on by default (set ONEOS_A13_ON_A17=0 to refuse).
+    # do_launch unsets all ONEOS_* and re-sources only session.env, so the app can't pass this through; default it on here.
+    [ "${ONEOS_A13_ON_A17:-1}" = 1 ] || refuse "this stage is an Android 13 set: experimental, starts only with ONEOS_A13_ON_A17=1"
     [ "$(getprop ro.build.version.sdk)" = 37 ] || refuse "Android 13 set: built for One UI 9 (SDK 37), this phone is SDK $(getprop ro.build.version.sdk)"
     A13_BUILD=$(sed -n 's/^# host build: \([A-Z0-9]*\) .*/\1/p' "$STAGE/guards.txt" | head -n 1)
     [ -n "$A13_BUILD" ] && [ "$(getprop ro.build.version.incremental)" = "$A13_BUILD" ] ||

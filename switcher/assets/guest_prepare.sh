@@ -407,7 +407,7 @@ fi
 # UI numbers differently refused before it is sent). Without each of these it does not start.
 A13_ON_A17=0
 if [ "$(sed -n 's/^ro.build.version.sdk=//p' "$ROOTFS/system/build.prop" 2>/dev/null | tail -n 1)" = 33 ]; then
-    [ "${ONEOS_A13_ON_A17:-0}" = 1 ] || { echo "ERROR: an Android 13 image runs only as the experimental A13-on-A17 session (ONEOS_A13_ON_A17=1); not starting the guest"; exit 3; }
+    [ "${ONEOS_A13_ON_A17:-1}" = 1 ] || { echo "ERROR: an Android 13 image runs only as the experimental A13-on-A17 session (ONEOS_A13_ON_A17=1); not starting the guest"; exit 3; }
     [ "$(getprop ro.build.version.sdk)" = 37 ] || { echo "ERROR: the Android 13 set is built for a One UI 9 (SDK 37) phone, this one is SDK $(getprop ro.build.version.sdk); not starting the guest"; exit 3; }
     for need in framework_patched.jar libbinder_patched.so vold_patched service.incremental_patched.so; do
         awk -v n="$need" '$2 == n { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null && [ -f "$STAGE/$need" ] ||
