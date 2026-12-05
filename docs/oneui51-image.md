@@ -127,3 +127,15 @@ above); the UI activator turns `wifi_call_enable1` and EPDG's `vowifisetting` of
 first tunnel after boot, sec-agree-protected SIP (ESP transport inside the ePDG tunnel) gets no answer while
 unprotected SIP does; later tunnels carry both. Next: counters along the path (rmnet_dataN tc mirred, epdgN TUN,
 xfrm SA counters) during the first tunnel.
+
+## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
+
+The guest's `/optics`, `/prism` and `/omr` are empty folders, so `SemCscFeature` finds no carrier features
+(e.g. `CscFeature_RIL_SupportEsim` false: `SecSimFeatureProviderImpl.isMultiSimModel()` false on the dual-SIM
+S23, and Settings > Connections hides SIM manager; search still reaches it). Round 27 loop-mounted the
+firmware's own `optics.img` (HOME_CSC S911BOXM3AWGJ, 30 MB, in `guards.txt`) on `/optics`. That boot froze
+on the lock screen: RoleService re-granted the default roles in `onUserStarting` (the package/CSC state had
+changed), waited 30 s on the PermissionController, whose process never started, and timed out; the boot
+never reached `boot_progress_enable_screen`, input dispatch stayed disabled, user 0 never finished unlocking.
+Round 28: off by default (`ONEOS_A13_OPTICS=1` turns it on). Open: why the PermissionController does not start
+during `systemReady` (the same stall as a fresh first boot); fixing that should let the CSC go back on.

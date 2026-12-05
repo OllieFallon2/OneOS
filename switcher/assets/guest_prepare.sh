@@ -7844,9 +7844,12 @@ if [ "$A13_ON_A17" = 1 ]; then
     # HOME_CSC (S911BOXM3AWGJ), on the guest's /optics, which was an empty folder: SemCscFeature found
     # no carrier features at all (CscFeature_RIL_SupportEsim false, so Settings > Connections had no SIM
     # manager on a dual-SIM S23, 2026-12-05). Read-only loop, only the file guards.txt names; the return
-    # frees stage loops. ONEOS_A13_OPTICS=0 leaves /optics empty.
+    # frees stage loops. Off by default since round 28 (ONEOS_A13_OPTICS=1 turns it on): with the CSC in place
+    # RoleService re-granted the default roles at boot, its 30 s wait on the PermissionController (never
+    # started) ran out, boot never enabled the screen (no boot_progress_enable_screen, input dispatch
+    # disabled) and the lock screen was frozen (2026-12-05, 13:21 session).
     A13_OPT="$ROOTFS/optics"
-    if [ "${ONEOS_A13_OPTICS:-1}" = 1 ] && [ -f "$STAGE/optics.img" ] &&
+    if [ "${ONEOS_A13_OPTICS:-0}" = 1 ] && [ -f "$STAGE/optics.img" ] &&
         awk '$2 == "optics.img" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
         if [ "$(sha256sum "$STAGE/optics.img" | cut -d' ' -f1)" = "$(awk '$2 == "optics.img" { print $1 }' "$STAGE/guards.txt")" ] &&
             [ -d "$A13_OPT" ] && [ ! -L "$A13_OPT" ] && [ -z "$(ls -A "$A13_OPT" 2>/dev/null)" ]; then
