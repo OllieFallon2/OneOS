@@ -7839,6 +7839,28 @@ if [ "$A13_ON_A17" = 1 ]; then
             echo "!!! Android 13 session: TetheringGoogle.apk or its patched copy is not the expected one; not bound (the hotspot will take the guest down)"
         fi
     fi
+    # Round 27: the image's own optics partition (One UI 5.1's CSC carrier configuration: cscfeature.xml,
+    # customer_carrier_feature.json under configs/carriers/<sales code>/conf), from the firmware's
+    # HOME_CSC (S911BOXM3AWGJ), on the guest's /optics, which was an empty folder: SemCscFeature found
+    # no carrier features at all (CscFeature_RIL_SupportEsim false, so Settings > Connections had no SIM
+    # manager on a dual-SIM S23, 2026-12-05). Read-only loop, only the file guards.txt names; the return
+    # frees stage loops. ONEOS_A13_OPTICS=0 leaves /optics empty.
+    A13_OPT="$ROOTFS/optics"
+    if [ "${ONEOS_A13_OPTICS:-1}" = 1 ] && [ -f "$STAGE/optics.img" ] &&
+        awk '$2 == "optics.img" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
+        if [ "$(sha256sum "$STAGE/optics.img" | cut -d' ' -f1)" = "$(awk '$2 == "optics.img" { print $1 }' "$STAGE/guards.txt")" ] &&
+            [ -d "$A13_OPT" ] && [ ! -L "$A13_OPT" ] && [ -z "$(ls -A "$A13_OPT" 2>/dev/null)" ]; then
+            OPTLOOP=$($BB losetup -f)
+            if $BB losetup -r "$OPTLOOP" "$STAGE/optics.img" && $BB mount -t ext4 -o ro,noatime "$OPTLOOP" "$A13_OPT"; then
+                echo "Android 13 session: the image's optics (CSC carrier configuration) on $OPTLOOP -> /optics ($(ls "$A13_OPT/configs/carriers/single" 2>/dev/null | wc -l) sales codes)"
+            else
+                $BB losetup -d "$OPTLOOP" 2>/dev/null
+                echo "!!! Android 13 session: optics.img did not mount; the guest has no CSC carrier features"
+            fi
+        else
+            echo "!!! Android 13 session: optics.img not the one guards.txt names, or /optics not an empty folder; left out"
+        fi
+    fi
     # Round 25: Wi-Fi Calling in AP-assisted mode (guest_props.sh, OneOSA13Iwlan.apk). Samsung's EPDG took the
     # IWLAN cid from DataProfile.getProfileId() bits 12-15, where One UI 5.1's framework never puts it (its
     # own getCid()): cid 0, the IMS PDN request dropped, no IMS at all (2026-12-05). EpdgService_patched.apk
