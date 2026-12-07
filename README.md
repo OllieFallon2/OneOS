@@ -89,6 +89,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
   9 on the S23 runs 64-bit apps only.
 - **Missing apps:** Clock, Calculator, Samsung Notes, Voice Recorder, Samsung Internet and Samsung Email
   are not in the image. Install them from the Galaxy Store.
+- **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
 - Harmless: after each return One UI 9's thermal service restarts once. Nothing to do.
 
 ## What this fork changes
