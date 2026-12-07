@@ -1212,6 +1212,7 @@ object PackageSets {
         PackageFile("a13_apex.txt", FileRole.GUEST_FIX),
         PackageFile("a13_cgroup.rc", FileRole.GUEST_FIX),
         PackageFile("a13_vendor_dax-default.xml", FileRole.GUEST_FIX),
+        PackageFile("a13_vendor_saiv_models.tar", FileRole.GUEST_FIX),
         PackageFile("framework_patched.jar", FileRole.GUARD_JAR),
         PackageFile("guards.txt", FileRole.GUARDS),
         // host_installd.table is NOT a set file: the app derives it live (InstalldTableFormat) and sends it via
@@ -1228,7 +1229,7 @@ object PackageSets {
         PackageFile("vold_patched", FileRole.GUARD_EXECUTABLE),
         ),
         omitted = emptyList(),
-        approxBytes = 458_290_751L,
+        approxBytes = 616_435_263L,
     )
 
     // oneos-oneui51 fork: only the One UI 5.1 set is offered.

@@ -1868,6 +1868,29 @@ ro.miui.backdrop_sampling_enabled=true"
             fi
         fi
     fi
+    # oneos-oneui51 v0.1 (heat): a release logging profile for the One UI 5.1 session. Every process the guest
+    # starts logged at I and below (about 130 lines/s settled, 1,800 a second through boot, logd 5-10 % of a
+    # core). log.tag = W for the session: liblog drops lines under it before they are formatted, so warnings,
+    # errors, crashes (AndroidRuntime, the crash buffer) and the events buffer stay. OneOS's own tags and the
+    # ones its scripts read (dexopt, shutdown and display diagnostics) stay at I. One UI 9's lmkd (it serves the
+    # guest) rejects Samsung's Android 13 priority packets ("LMK_PROCS_PRIO received invalid packet format",
+    # 8,500 lines a boot): F for the session. System.err to E: Samsung Cloud's post-boot package scan printed
+    # 1,100 stack-trace lines in 30 s (apps the image lacks). All restored on return like every session prop.
+    # ONEOS_GUEST_LOG_INFO=1 (above) or ONEOS_A13_QUIET_LOG=0 keeps the full log.
+    if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_QUIET_LOG:-1}" = 1 ] && [ "${ONEOS_GUEST_LOG_INFO:-0}" != 1 ]; then
+        QL=""
+        for tl in log.tag=W log.tag.lmkd=F log.tag.System.err=E \
+                  log.tag.OneOS=I log.tag.OneOSGuest=I log.tag.OneOSGuestRoot=I log.tag.OneOSBootStatus=I \
+                  log.tag.OneOSComfortView=I log.tag.DisplayTransformManager=I log.tag.PackageDexOptimizer=I \
+                  log.tag.ShutdownThread=I log.tag.ShutdownActivity=I log.tag.GlobalActions=I log.tag.RescueParty=I \
+                  log.tag.PowerManagerService=I; do
+            k=${tl%%=*}
+            grep -qxF "$k" "$HOST" && { echo "guest_props: $k is One UI's ($(getprop "$k")), left alone"; continue; }
+            sed -i "/^$(echo "$k" | sed 's/\./\\./g')=/d" "$NEW"
+            echo "$tl" >> "$NEW"; QL="$QL ${tl#log.tag}"
+        done
+        echo "guest_props: release logging for One UI 5.1 (session only):$QL"
+    fi
     echo "guest_props add: batch $(date +%T)"
     if "$RP" -n -f "$NEW" 2>/dev/null; then
         cut -d= -f1 "$NEW" > "$ADDED"
@@ -2155,12 +2178,12 @@ ro.miui.backdrop_sampling_enabled=true"
             fi && "$RP" -n "$key" AP-assisted 2>/dev/null &&
                 echo "guest_props: $key=AP-assisted for the session (Wi-Fi Calling over One UI 9's modem; was ${h:-unset})"
         fi
-        # Round 19: ONEOS_A13_CAMERA=1 turns the guest's camera stack on (framework_patched.jar's OneOSCam
+        # Round 19: the guest's camera stack (on by default in this fork; ONEOS_A13_CAMERA=0 turns it off) (framework_patched.jar's OneOSCam
         # speaks One UI 9's camera interfaces, OneOSHostIn maps One UI 9's cameraserver's calls into the
         # guest; docs/oneui51-camera). Only with a jar that has them (guards.txt says so).
         key=config.disable_cameraservice
         want=true
-        if [ "${ONEOS_A13_CAMERA:-0}" = 1 ]; then
+        if [ "${ONEOS_A13_CAMERA:-1}" = 1 ]; then  # fork: on by default (the app cannot pass ONEOS_* through)
             if grep -q "^# a13 camera bridge:" "$STAGE/guards.txt" 2>/dev/null; then
                 want=false
                 echo "guest_props: Android 13 camera on (ONEOS_A13_CAMERA=1, OneOSCam bridge)"

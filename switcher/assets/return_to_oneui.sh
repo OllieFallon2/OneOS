@@ -436,6 +436,15 @@ if zs_bound /data/misc/adb; then
     zs_bound /data/misc/adb || echo "Took the guest's adb keys off /data/misc/adb"
 fi
 
+# One UI 5.1's camera models, bound over One UI 9's /vendor/saiv/image_understanding/db by guest_prepare.sh.
+SAIV_DB=/vendor/saiv/image_understanding/db
+n=0
+while [ $n -lt 5 ] && zs_bound "$SAIV_DB"; do
+    if [ -n "$BB" ]; then in_init_ns "$BB" umount -l "$SAIV_DB" 2>/dev/null; else in_init_ns umount -D -l "$SAIV_DB" 2>/dev/null; fi
+    n=$((n + 1))
+done
+[ $n -gt 0 ] && ! zs_bound "$SAIV_DB" && echo "Took One UI 5.1's camera models off $SAIV_DB"
+
 # The Bluetooth audio bridge (oneos_switch.sh, Samsung-only HAL phones): stop
 # it and take Android's factory out of the device manifest again before One
 # UI's framework starts. One UI's Bluetooth asks for Android's factory first

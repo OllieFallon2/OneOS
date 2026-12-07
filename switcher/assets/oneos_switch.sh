@@ -322,7 +322,7 @@ done
 # The gap splash (below): the OneOS app's GapSplashActivity, started by root
 # (it is not exported). ONEOS_SPLASH_COMPONENT names another package/.Activity,
 # e.g. com.wewaffles.onelineage/.SplashActivity for the old switcher.
-SPLASH_COMPONENT="${ONEOS_SPLASH_COMPONENT:-com.fahadali.oneos/.ui.GapSplashActivity}"
+SPLASH_COMPONENT="${ONEOS_SPLASH_COMPONENT:-com.fahadali.oneos.oneui51/com.fahadali.oneos.ui.GapSplashActivity}"
 case "$SPLASH_COMPONENT" in
     */*/*|/*|*/|*[!A-Za-z0-9._/]*) refuse "ONEOS_SPLASH_COMPONENT=$SPLASH_COMPONENT is not package/.Activity" ;;
     */*) ;;
@@ -3603,7 +3603,15 @@ while true; do
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/input keyevent 224
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/input keyevent 82
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/am unlock-user 0
-            $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/am start -a android.intent.action.MAIN -c android.intent.category.HOME
+            # Fork, 2026-12-07: HOME only while nothing the user opened is on top. One UI 5.1 shows its home
+            # before this point, so a Settings opened from the shade was sent back to home 0.6 s later (it
+            # looked like a crash on the first open after every boot).
+            top=\$($BB timeout 10 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/dumpsys activity activities 2>/dev/null | grep -m 1 'topResumedActivity')
+            case \"\$top\" in
+                *FallbackHome*|*etup[Ww]izard*|*[Ll]auncher*|'')
+                    $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/am start -a android.intent.action.MAIN -c android.intent.category.HOME ;;
+                *) echo \"[UI Activator] HOME not started: an app is on top (\$(echo \$top | tr -s ' '))\" ;;
+            esac
             # Setup is marked done before boot (guest_prepare.sh), so ColorOS shows
             # its swipe keyguard; there is no credential in the guest.
             $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/wm dismiss-keyguard 2>/dev/null || true

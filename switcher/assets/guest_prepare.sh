@@ -1822,7 +1822,7 @@ if { [ -d /system_ext/apex ] && [ -d "$GUEST_SYSTEM_EXT" ]; } || [ $INJ = 1 ] ||
                         '    </install-in-user-type>' '</config>' > "$OV/up/etc/sysconfig/oneos-guest-user-types.xml" &&
                     chmod 755 "$OV/up/etc" "$OV/up/etc/sysconfig" && chmod 644 "$OV/up/etc/sysconfig/oneos-guest-user-types.xml" &&
                     $BB chcon -R u:object_r:system_file:s0 "$OV/up/etc" 2>/dev/null &&
-                    echo "OneOS app: in One UI 9.5's allowed system preloads and user-type allow list (system_ext/etc/sysconfig)"
+                    echo "OneOS app: in One UI's allowed system preloads and user-type allow list (system_ext/etc/sysconfig)"
             fi
         fi
         # Features my_product declares (0.4.38): the container does not load
@@ -8044,8 +8044,12 @@ if [ "$A13_ON_A17" = 1 ]; then
     # RoleService re-granted the default roles at boot, its 30 s wait on the PermissionController (never
     # started) ran out, boot never enabled the screen (no boot_progress_enable_screen, input dispatch
     # disabled) and the lock screen was frozen (2026-12-05, 13:21 session).
+    # Fork, 2026-12-07: on by default again (ONEOS_A13_OPTICS=0 turns it off). The PermissionController
+    # stall is the first-boot one, and it did not recur once the guest's app data existed; without the CSC
+    # com.android.phone looked for /omr/carrier/0/customer_carrier_feature.json about 40 times a second
+    # (FeatureUtil, SemCarrierFeature), a large part of the guest's 430 log lines a second (heat).
     A13_OPT="$ROOTFS/optics"
-    if [ "${ONEOS_A13_OPTICS:-0}" = 1 ] && [ -f "$STAGE/optics.img" ] &&
+    if [ "${ONEOS_A13_OPTICS:-1}" = 1 ] && [ -f "$STAGE/optics.img" ] &&
         awk '$2 == "optics.img" { f = 1 } END { exit !f }' "$STAGE/guards.txt" 2>/dev/null; then
         if [ "$(sha256sum "$STAGE/optics.img" | cut -d' ' -f1)" = "$(awk '$2 == "optics.img" { print $1 }' "$STAGE/guards.txt")" ] &&
             [ -d "$A13_OPT" ] && [ ! -L "$A13_OPT" ] && [ -z "$(ls -A "$A13_OPT" 2>/dev/null)" ]; then
@@ -9597,12 +9601,80 @@ fi
 # that holds One UI's payment and key applets. With maximum caution the guest
 # leaves them alone; NFC is simply absent in the guest's Settings.
 # ONEOS_A13_NFC=1 keeps them.
-if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-0}" != 1 ]; then
-    for d in "$ROOTFS/system/app/NfcNci" "$ROOTFS/system/app/SecureElement"; do
+# Fork, 2026-12-07: NFC is a known gap. With NfcNci kept (ONEOS_A13_NFC=1) the A13 stack (MW 13.09) gets past
+# firmware and storage but hangs in HCI startup against One UI 9's NXP HAL (14.0b) and firmware: a fresh HCI
+# session, the eSE re-creates its APDU pipe and the stack then waits forever; NfcService's watchdog aborts it
+# every 90 s and it restarts (heat, "NFC keeps stopping"). One UI 9's own stack restores the chip's session
+# instead. Hidden by default, like SecureElement (ONEOS_A13_SE=1 keeps it), and the guest is also given empty
+# copies of One UI 9's android.hardware.nfc*.xml features, so the guest's Settings has no NFC entry (with the
+# features and no NFC service its NFC page crashed on a null NfcAdapter). One UI 9's files are not touched.
+A13_HIDE=""
+[ "${ONEOS_A13_NFC:-0}" = 1 ] || A13_HIDE="$ROOTFS/system/app/NfcNci"
+[ "${ONEOS_A13_SE:-0}" = 1 ] || A13_HIDE="$A13_HIDE $ROOTFS/system/app/SecureElement"
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ -n "$A13_HIDE" ]; then
+    for d in $A13_HIDE; do
         [ -d "$d" ] && [ ! -L "$d" ] || continue
         $BB mount -t tmpfs -o ro,size=4k,mode=755 tmpfs "$d" && \
-            echo "Hid guest ${d#"$ROOTFS"/} (One UI 9's NFC controller and secure element stay One UI's; ONEOS_A13_NFC=1 keeps it)"
+            echo "Hid guest ${d#"$ROOTFS"/} (ONEOS_A13_NFC=1 keeps NfcNci, ONEOS_A13_SE=1 keeps SecureElement)"
     done
+fi
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-0}" != 1 ]; then
+    NOFEAT="$STAGE/oneos_no_features.xml"
+    printf '<?xml version="1.0" encoding="utf-8"?>\n<permissions/>\n' > "$NOFEAT" && chmod 644 "$NOFEAT" && \
+        chcon u:object_r:vendor_configs_file:s0 "$NOFEAT" 2>/dev/null
+    for f in "$ROOTFS"/vendor/etc/permissions/android.hardware.nfc*.xml "$ROOTFS"/odm/etc/permissions/android.hardware.nfc*.xml; do
+        [ -f "$f" ] && [ ! -L "$f" ] || continue
+        mount | grep -q " $f " && continue
+        $BB mount --bind "$NOFEAT" "$f" && $BB mount -o remount,ro,bind "$f" 2>/dev/null
+        echo "Guest feature file ${f#"$ROOTFS"} emptied (no NFC in the guest)"
+    done
+fi
+# The guest's NFC stack keeps its state in NFA_STORAGE=/data/nfc (libnfc-nci.conf). The A13 init.rc that
+# makes it is not run here, so the stack failed nfa_nv_co_write (ENOENT) and never finished NFA_Enable.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-0}" = 1 ]; then
+    for d in "$STAGE/data/nfc" "$STAGE/data/nfc/param"; do
+        [ -d "$d" ] || mkdir -p "$d"
+        chown 1027:1027 "$d" && chmod 0770 "$d" && chcon u:object_r:nfc_data_file:s0 "$d" 2>/dev/null
+    done
+fi
+# Android 13 guest on One UI 9: no RemoteProvisioner. Its seapp_contexts entry puts it in remote_prov_app,
+# a domain One UI 9's SELinux policy (the one loaded) no longer has (Android 14 moved key provisioning to
+# the rkpd module), so every start died in the zygote at selinux_android_setcontext. One UI 9's keystore2
+# asks for it again and again: a "RemoteProvisioner keeps stopping" dialog every few minutes, a crash
+# dump each time and rescue-party/package-watchdog churn. Keystore2 then uses the factory attestation key,
+# as it already did. ONEOS_A13_RKP=1 keeps it.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_RKP:-0}" != 1 ]; then
+    for d in "$ROOTFS/system/system_ext/priv-app/RemoteProvisioner" "$ROOTFS/system/priv-app/RemoteProvisioner"; do
+        [ -d "$d" ] && [ ! -L "$d" ] || continue
+        $BB mount -t tmpfs -o ro,size=4k,mode=755 tmpfs "$d" && \
+            echo "Hid guest ${d#"$ROOTFS"/} (its remote_prov_app domain is not in One UI 9's policy; ONEOS_A13_RKP=1 keeps it)"
+    done
+fi
+# One UI 5.1's camera AI models (v0.1): its camera asks One UI 9's SNAP service (vendor.samsung.hardware.snap-
+# service, in init's mount namespace) for models by their One UI 5.1 vendor paths, and seven are not in One UI
+# 9's /vendor/saiv/image_understanding/db (scene optimizer aig_* and sce_detector, Bixby Vision slens_*,
+# srr_interaction, the document scanner's smartscan_rectifier/deep_dewarp_cnn.onnx). Scanning a document crashed
+# SNAP (armnnOnnxParser LoadModelFromBinaryFile on a missing file) and with it the camera ("Opening error in
+# SNAP"). The set's a13_vendor_saiv_models.tar holds them (from the S911BXXS3AWIF vendor image); a copy of One
+# UI 9's folder with them added is bound over it in init's namespace for the session. return_to_oneui.sh takes
+# it off. ONEOS_A13_SAIV=0: off.
+SAIV_DB=/vendor/saiv/image_understanding/db
+SAIV_BOUND=0
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_SAIV:-1}" = 1 ] && [ -f "$STAGE/a13_vendor_saiv_models.tar" ] && [ -d "$SAIV_DB" ]; then
+    if awk -v m="$SAIV_DB" '$5 == m { f = 1 } END { exit !f }' /proc/1/mountinfo 2>/dev/null; then
+        echo "Camera models: $SAIV_DB is already bound (an earlier session's), left as it is"
+    else
+        M="$STAGE/saiv_db"
+        rm -rf "$M" && mkdir -p "$M" && cp -a "$SAIV_DB/." "$M/" && (cd "$M" && $BB tar xf "$STAGE/a13_vendor_saiv_models.tar") &&
+            chown -R 0:2000 "$M" && find "$M" -type d -exec chmod 755 {} + && find "$M" -type f -exec chmod 644 {} + &&
+            chcon -R u:object_r:vendor_snap_file:s0 "$M" &&
+            if [ "$(readlink /proc/self/ns/mnt)" = "$(readlink /proc/1/ns/mnt)" ]; then
+                $BB mount --bind "$M" "$SAIV_DB"
+            else
+                $BB nsenter -t 1 -m -- $BB mount --bind "$M" "$SAIV_DB"
+            fi && SAIV_BOUND=1 && echo "Camera models: One UI 5.1's $(tar tf "$STAGE/a13_vendor_saiv_models.tar" 2>/dev/null | grep -c '[^/]$') models added over $SAIV_DB for the session" ||
+            echo "!!! Camera models: could not bind One UI 5.1's models (document scan and scene optimizer may crash the camera)"
+    fi
 fi
 # The phone's eSIM chip is shared hardware, and an eSIM manager (LPA) in the
 # guest drives it directly: Pixel's EuiccGoogle opens the chip's ISD-R channel
@@ -9617,7 +9689,14 @@ fi
 # packages: Pixel's product EuiccGoogle and system_ext EuiccSupportPixel-P23,
 # the Find X9 Ultra's my_product EuiccOplus (the Find N6 has none).
 # ONEOS_GUEST_ESIM_MANAGER=1 keeps them.
-if [ "${ONEOS_GUEST_ESIM_MANAGER:-0}" != 1 ]; then
+# Fork, 2026-12-07 (owner's choice): the One UI 5.1 guest keeps Samsung's EuiccService by default, so SIM
+# manager works as on a stock One UI 5.1 S23 (add, switch, delete eSIMs). Without it, with the CSC on
+# /optics, SIM manager's eSIM section waited for ever (EsimProfile UPDATE_PROGRESS). The profiles are the
+# same chip One UI 9 uses: what is changed or deleted here is changed or deleted for One UI 9 too, and a
+# guest factory reset with "Erase eSIMs" erases them. ONEOS_GUEST_ESIM_MANAGER=0 hides it again.
+ESIM_DEFAULT=0
+[ -f "$STAGE/data/oneos_a13_on_a17" ] && ESIM_DEFAULT=1
+if [ "${ONEOS_GUEST_ESIM_MANAGER:-$ESIM_DEFAULT}" != 1 ]; then
     for d in "$ROOTFS"/system/priv-app/Euicc* "$ROOTFS"/system/app/Euicc* \
              "$GUEST_PRODUCT"/priv-app/Euicc* "$GUEST_PRODUCT"/app/Euicc* \
              "$GUEST_SYSTEM_EXT"/priv-app/Euicc* "$GUEST_SYSTEM_EXT"/app/Euicc* \
@@ -10564,6 +10643,9 @@ fi
 # Nothing of the guest on One UI's own partitions (host_part_mounts, top).
 host_part_mounts > "$STAGE/host_part_mounts.after"
 LEAKED=$(awk 'NR == FNR { b[$0] = 1; next } !($0 in b)' "$STAGE/host_part_mounts.before" "$STAGE/host_part_mounts.after")
+# The one bind the setup makes there on purpose: One UI 5.1's camera models (SAIV_BOUND, above), a copy of One
+# UI 9's folder with seven files added, taken off by return_to_oneui.sh before its own partition check.
+[ "$SAIV_BOUND" = 1 ] && LEAKED=$(echo "$LEAKED" | grep -vxF "$SAIV_DB")
 if [ -n "$LEAKED" ]; then
     echo "ERROR: the setup mounted over One UI's own partitions:" $LEAKED
     for m in $(echo "$LEAKED" | sort -r); do $BB umount -l "$m" 2>/dev/null && echo "  unmounted $m"; done
