@@ -35,7 +35,7 @@ seconds.
 | | |
 | --- | --- |
 | Phone | Galaxy S23, **SM-S911B** (Snapdragon 8 Gen 2, `dm1q`). Other models are refused. |
-| Software | **One UI 9** (Android 17) |
+| Software | **One UI 9** (Android 17) (S911BXXUAGZIF) |
 | Root | KernelSU (tested). Magisk and APatch are detected but untested. |
 | Space | About 15 GB free: the 4.7 GB download, the 9.6 GB unpacked image, plus room for One UI 5.1's data |
 | Battery and heat | At least 30 % charged and under 42 °C |
@@ -45,9 +45,10 @@ seconds.
 **Before anything else:**
 
 1. **Back up your accounts and data** (Samsung Cloud, Google, Smart Switch, photos).
-2. **Remove your screen lock.** Settings › Lock screen › Screen lock type › **None** or **Swipe**. OneOS will
+2. Make sure your S23 is running OneUI 9 (S911BXXUAGZIF). This port was **only** tested on this version. If you have updated to S911BXXSAGZK4 (November 2026 patch), you will need to downgrade to S911BXXUAGZIF using Odin.
+3. **Remove your screen lock.** Settings › Lock screen › Screen lock type › **None** or **Swipe**. OneOS will
    not switch while a lock is set.
-3. **Root** the phone and keep it charged and cool.
+4. **Root** the phone using DFRoot and keep it charged and cool.
 
 **Then:**
 
@@ -82,8 +83,8 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **NFC is unavailable** in One UI 5.1 (shown as not supported in Settings). Android 13's NFC stack hangs
   when it talks to One UI 9's NFC hardware service, so this build turns it off. Samsung Pay and tap-to-pay
   do not work.
-- **The first boot after a fresh setup can hang** on the permission controller. Go back to One UI 9
-  (Volume Up + Volume Down) and switch again: the second boot works.
+- **Wi-Fi Calling is broken** in One UI 5.1. Android 13's Wi-Fi Calling stack doesn't handshake properly with carriers in this state. The Wi-Fi Calling toggle does nothing currently. The phone will continue to call on VoLTE. This may be fixed in a future release.
+- **The first boot after a fresh setup can hang** on the permission controller. This will result in an auto-return to One UI 9. Switch again to One UI 5.1 and the second boot works.
 - **Chrome crashes** until you update it from the Play Store. The preinstalled build is 32-bit, and One UI
   9 on the S23 runs 64-bit apps only.
 - **Missing apps:** Clock, Calculator, Samsung Notes, Voice Recorder, Samsung Internet and Samsung Email
