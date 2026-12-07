@@ -1119,8 +1119,9 @@ fi
 # stalls, the re-REGISTER after every handover times out (708 TimerF) and IMS drops VoLTE / Wi-Fi Calling
 # (2026-12-08, 08:55 and 09:01; a route added by hand registered VoLTE within a second). This puts a
 # removed default route back when its table is still in use (an ip rule still looks it up) and its rmnet
-# interface is up with a global address. rmnet is raw IP, so the gateway named does not matter. Event
-# driven (ip monitor), nothing runs between handovers; ended by return_to_oneui.sh and by the next session.
+# interface is up with a global address (waiting up to 10 s for both: the RIL can reset the interface at the
+# handover). rmnet is raw IP, so the gateway named does not matter. Event driven (ip monitor), nothing runs
+# between handovers; ended by return_to_oneui.sh and by the next session.
 igp=$(cat "$STAGE/ims_route_guard.pid" 2>/dev/null)
 case "$igp" in
     ""|*[!0-9]*) ;;
@@ -1135,16 +1136,31 @@ if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_ROUTE_G
             set -- $l; gw=$4; dev=$6; tbl=""
             while [ $# -gt 1 ]; do [ "$1" = table ] && { tbl=$2; break; }; shift; done
             [ -n "$tbl" ] || continue
-            sleep 0.3
-            /system/bin/ip -6 route show table "$tbl" 2>/dev/null | grep -q "^default" && continue
-            /system/bin/ip -6 rule 2>/dev/null | grep -q "lookup $tbl *$" || continue
-            /system/bin/ip -o link show "$dev" 2>/dev/null | grep -q "[<,]UP[,>]" || continue
-            /system/bin/ip -o -6 addr show dev "$dev" scope global 2>/dev/null | grep -q inet6 || continue
-            if /system/bin/ip -6 route add default via "$gw" dev "$dev" table "$tbl" proto static metric 1024 2>/dev/null; then
-                echo "$(date +%T) $dev: default route (table $tbl) gone while in use, put back via $gw"
-            else
-                echo "$(date +%T) $dev: default route (table $tbl) gone, could not put it back"
-            fi
+            # By number: ip monitor reads the table names (netd s rt_tables) once at its start, so it names
+            # a table netd added later by number, while a new ip rule names it (2026-12-08 09:34:56: monitor
+            # "table 1238", rule "lookup rmnet_data1"; the guard took the table for unused).
+            case "$tbl" in
+                *[!0-9]*) tbl=$(awk -v t="$tbl" "\$2 == t { print \$1; exit }" /data/misc/net/rt_tables 2>/dev/null) ;;
+            esac
+            [ -n "$tbl" ] || continue
+            # Up to 10 s: on a handover to an rmnet the radio names the same, One UI 9s RIL resets that
+            # interface, and it can be down or without its address for a moment (2026-12-08 09:22:37).
+            n=0; why="link down or no global address for 10 s"
+            while [ $n -lt 20 ]; do
+                sleep 0.5; n=$((n + 1))
+                /system/bin/ip -6 route show table "$tbl" 2>/dev/null | grep -q "^default" && { why=""; break; }
+                tn=$(awk -v t="$tbl" "\$1 == t { print \$2; exit }" /data/misc/net/rt_tables 2>/dev/null)
+                /system/bin/ip -6 rule 2>/dev/null | grep -qE "lookup ($tbl|${tn:-$tbl}) *$" || { why=""; break; }
+                /system/bin/ip -o link show "$dev" 2>/dev/null | grep -q "[<,]UP[,>]" || continue
+                /system/bin/ip -o -6 addr show dev "$dev" scope global 2>/dev/null | grep -q inet6 || continue
+                if /system/bin/ip -6 route add default via "$gw" dev "$dev" table "$tbl" proto static metric 1024 2>/dev/null; then
+                    why=""; echo "$(date +%T) $dev: default route (table $tbl) gone while in use, put back via $gw (after $n x 0.5 s)"
+                else
+                    why="could not add it"
+                fi
+                break
+            done
+            [ -z "$why" ] || echo "$(date +%T) $dev: default route (table $tbl) gone while in use, not put back: $why"
         done' ims_route_guard </dev/null >> "$STAGE/ims_route_guard.log" 2>&1 &
     echo $! > "$STAGE/ims_route_guard.pid"
     echo "IMS route guard: $STAGE/ims_route_guard.log"

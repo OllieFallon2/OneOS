@@ -128,8 +128,14 @@ registered VoLTE within a second.
 Fix: `oneos_switch.sh` runs an IMS route guard for the session (`ims_route_guard.log`, ended by
 `return_to_oneui.sh`). It watches route deletions (`ip -6 monitor route`), and puts a removed default route of an
 `rmnet_dataN` table back while an ip rule still looks the table up and the interface is up with a global address
-(rmnet is raw IP, so the gateway named does not matter). With it, Wi-Fi → LTE took 3 s and LTE → Wi-Fi 5 s, and
-both stayed registered. AP-assisted is the default again (`ONEOS_A13_IWLAN=legacy`: the round 26 behaviour,
+(rmnet is raw IP, so the gateway named does not matter). Two details it needed in the first sessions with it:
+it waits up to 10 s for the interface (on a handover to an rmnet the radio names the same, One UI 9's RIL resets
+it, and the guard's single check 0.3 s after the removal gave up at 09:22:37), and it compares tables by number:
+`ip monitor` reads netd's table names (`/data/misc/net/rt_tables`) once when it starts, so a table netd named
+later shows as `table 1238` there and as `lookup rmnet_data1` in a new `ip rule`; a guard that had run through a
+few handovers took the IMS table for unused (09:34:56). With both, three rounds of Wi-Fi Calling on and off
+stayed registered (LTE → Wi-Fi in about 3 s; Wi-Fi → LTE re-registers with a one-second flicker), and a default
+route removed by hand after them came back in 0.5 s. AP-assisted is the default again (`ONEOS_A13_IWLAN=legacy`: the round 26 behaviour,
 Wi-Fi Calling off and hidden; `ONEOS_IMS_ROUTE_GUARD=0`: no guard).
 
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
