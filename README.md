@@ -83,9 +83,6 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **NFC is unavailable** in One UI 5.1 (shown as not supported in Settings). Android 13's NFC stack hangs
   when it talks to One UI 9's NFC hardware service, so this build turns it off. Samsung Pay and tap-to-pay
   do not work.
-- **Wi-Fi Calling works since 0.1.1.** In 0.1, switching between Wi-Fi Calling and VoLTE lost the IMS connection's
-  route, so the phone was left with neither. Turning Wi-Fi Calling on or off now switches in a few seconds (VoLTE
-  may flicker off for a second while it registers again).
 - **The first boot after a fresh setup can hang** on the permission controller. This will result in an auto-return to One UI 9. Switch again to One UI 5.1 and the second boot works.
 - **Chrome crashes** until you update it from the Play Store. The preinstalled build is 32-bit, and One UI
   9 on the S23 runs 64-bit apps only.
