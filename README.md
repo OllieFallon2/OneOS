@@ -57,7 +57,7 @@ seconds.
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
 2. **Get the One UI 5.1 image**: `OneOS_OneUI5.1_S23_S911BXXS3AWIF.img.gz` (4.7 GB).
-   - Download: **LINK COMING SOON**
+   - Download: [Google Drive](https://drive.google.com/file/d/14iTH93LWC5YRMcoGWxLfblBffUIYL1GR/view?usp=sharing)
    - Or build it yourself from Samsung's `S911BXXS3AWIF` firmware: see
      [docs/oneui51-image.md](docs/oneui51-image.md).
 
