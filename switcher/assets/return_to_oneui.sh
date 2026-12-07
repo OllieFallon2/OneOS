@@ -644,6 +644,10 @@ fi
 for p in $(pgrep -f "^logcat .*/data/local/tmp/oneos/sound_watch.log" 2>/dev/null) $(pgrep -f "timeout 7200 logca[t] .*/data/local/tmp/oneos/sound_watch.log" 2>/dev/null); do
     kill "$p" 2>/dev/null
 done
+# The IMS route guard (oneos_switch.sh) ends with the session too: One UI 9's own netd manages its routes.
+p=$(cat $S/ims_route_guard.pid 2>/dev/null)
+case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q ims_route_guard && kill -- "-$p" 2>/dev/null ;; esac
+rm -f $S/ims_route_guard.pid
 if [ "$MODE" != inplace ]; then
     oneos_boot_release_display
     rm -f /data/local/tmp/oneos/data/guest_audio.flag /data/local/tmp/oneos/host_audio_hal_svcs

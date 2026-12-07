@@ -94,7 +94,7 @@ CustomTabsConnectionService (the random "Chrome keeps stopping"). Fix in the gue
 Chrome from the Play Store, which delivers a 64-bit build for a 64-bit-only device.
 WebView (64-bit libmonochrome_64.so) is not affected.
 
-## Wi-Fi Calling (rounds 24-25, 2026-12-05)
+## Wi-Fi Calling (rounds 24-26 and 30, 2026-12-05 to 12-08)
 
 One UI 5.1 shipped with `ro.telephony.iwlan_operation_mode=legacy`: Samsung's EPDG asks the modem to move the
 IMS PDN (`IPC_NET_DATA_HANDOVER`), and One UI 9's modem never answers it (HandoverConnecting, SM_TIMEOUT, no IKE).
@@ -112,21 +112,25 @@ The session runs AP-assisted, as One UI 9 does:
 Result: IKE with Optus's ePDG (EAP-AKA), the ePDG tunnel (host `eris` via `ctl.start`, `epdgN` TUN, host netd's
 `enableEpdgViaMessage`), IMS registered over IWLAN; Wi-Fi ↔ LTE switching in about 10 s after that.
 
-Open: the first registration after a switch timed out (TimerF) on the protected REGISTER (TCP to the P-CSCF's
-port 7777 through the sec-agree xfrm SA inside the tunnel), after the unprotected REGISTER had its 401 over
-the same tunnel; Samsung's 2-minute throttle, then the next PDN registered at once. Not explained yet: the
-addresses differ from One UI 9's last ones, so no stale xfrm selector matches; One UI 9's own Wi-Fi Calling
-registration was live at the switch and never deregistered.
+Round 26 (2026-12-05) turned Wi-Fi Calling off by default: the first registration after a handover timed
+out (TimerF on the protected REGISTER) and left the phone without VoLTE for minutes.
 
-Round 26 (2026-12-05): off by default. On a later boot the first IWLAN registration timed out again (with One UI
-9's Wi-Fi Calling off, so not its stale registration), this time after a handover from a working LTE
-registration (same address, same sec-agree SAs), and AP-assisted mode then kept IMS waiting on Wi-Fi: no VoLTE
-for minutes. The default is the image's legacy mode again (`ONEOS_A13_IWLAN=AP-assisted` brings back the setup
-above); the UI activator turns `wifi_call_enable1` and EPDG's `vowifisetting` off and hides the menus
-(`vowifi_menu_enable`, `wfc_setting_menu1`, `wfc_call_menu1`, `wfc_quicksetting_menu1`). Pattern so far: on the
-first tunnel after boot, sec-agree-protected SIP (ESP transport inside the ePDG tunnel) gets no answer while
-unprotected SIP does; later tunnels carry both. Next: counters along the path (rmnet_dataN tc mirred, epdgN TUN,
-xfrm SA counters) during the first tunnel.
+Round 30 (2026-12-08), the cause: the IMS PDN keeps its address across a Wi-Fi ↔ LTE handover, and
+ConnectivityService swaps the default route of the same rmnet table. It adds the new route first (`::/0 via
+fe80::3`, the modem's) and then removes the old one (`via fe80::1`, EPDG's placeholder). netd adds routes
+exclusively, so the kernel refuses the add (`Error adding route ... File exists`), and the removal then leaves
+the table with no default route. The sec-agree TCP connection to the P-CSCF sits in its persist timer, nothing
+reaches the xfrm SAs (their counters stay put), the re-REGISTER times out (708 TimerF) and IMS deregisters,
+taking VoLTE with it (VoLTE for about 20 s after turning Wi-Fi Calling off, then nothing). The first
+registration after boot is the same: the LTE → IWLAN handover keeps the LTE address. A route added by hand
+registered VoLTE within a second.
+
+Fix: `oneos_switch.sh` runs an IMS route guard for the session (`ims_route_guard.log`, ended by
+`return_to_oneui.sh`). It watches route deletions (`ip -6 monitor route`), and puts a removed default route of an
+`rmnet_dataN` table back while an ip rule still looks the table up and the interface is up with a global address
+(rmnet is raw IP, so the gateway named does not matter). With it, Wi-Fi → LTE took 3 s and LTE → Wi-Fi 5 s, and
+both stayed registered. AP-assisted is the default again (`ONEOS_A13_IWLAN=legacy`: the round 26 behaviour,
+Wi-Fi Calling off and hidden; `ONEOS_IMS_ROUTE_GUARD=0`: no guard).
 
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
 

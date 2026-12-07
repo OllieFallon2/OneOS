@@ -1111,6 +1111,45 @@ if [ -r "$CHB/current_now" ]; then
     echo "Charge watch: $STAGE/charge_watch.log"
 fi
 
+# IMS route guard (ims_route_guard.log): One UI 5.1's Wi-Fi Calling (AP-assisted IWLAN) keeps the IMS
+# address across a Wi-Fi <-> LTE handover, and ConnectivityService swaps the default route of the same
+# rmnet table: it adds the new one (::/0 via fe80::3, the modem's) before it removes the old one (via
+# fe80::1, EPDG's placeholder). netd adds routes exclusively, so the kernel refuses the new one (File exists)
+# and the removal then leaves the table with no default route at all: the SIP connection to the P-CSCF
+# stalls, the re-REGISTER after every handover times out (708 TimerF) and IMS drops VoLTE / Wi-Fi Calling
+# (2026-12-08, 08:55 and 09:01; a route added by hand registered VoLTE within a second). This puts a
+# removed default route back when its table is still in use (an ip rule still looks it up) and its rmnet
+# interface is up with a global address. rmnet is raw IP, so the gateway named does not matter. Event
+# driven (ip monitor), nothing runs between handovers; ended by return_to_oneui.sh and by the next session.
+igp=$(cat "$STAGE/ims_route_guard.pid" 2>/dev/null)
+case "$igp" in
+    ""|*[!0-9]*) ;;
+    *) tr '\0' ' ' < "/proc/$igp/cmdline" 2>/dev/null | grep -q "ims_route_guard" && kill -- "-$igp" 2>/dev/null ;;
+esac
+rm -f "$STAGE/ims_route_guard.pid"
+if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_ROUTE_GUARD:-1}" = 1 ] && [ -x /system/bin/ip ]; then
+    $BB setsid /system/bin/sh -c '
+        echo "=== $(date "+%F %T") session (ims_route_guard)"
+        /system/bin/ip -6 monitor route | while read -r l; do
+            case "$l" in "Deleted default via fe80::"*" dev rmnet_data"*" table "*) ;; *) continue ;; esac
+            set -- $l; gw=$4; dev=$6; tbl=""
+            while [ $# -gt 1 ]; do [ "$1" = table ] && { tbl=$2; break; }; shift; done
+            [ -n "$tbl" ] || continue
+            sleep 0.3
+            /system/bin/ip -6 route show table "$tbl" 2>/dev/null | grep -q "^default" && continue
+            /system/bin/ip -6 rule 2>/dev/null | grep -q "lookup $tbl *$" || continue
+            /system/bin/ip -o link show "$dev" 2>/dev/null | grep -q "[<,]UP[,>]" || continue
+            /system/bin/ip -o -6 addr show dev "$dev" scope global 2>/dev/null | grep -q inet6 || continue
+            if /system/bin/ip -6 route add default via "$gw" dev "$dev" table "$tbl" proto static metric 1024 2>/dev/null; then
+                echo "$(date +%T) $dev: default route (table $tbl) gone while in use, put back via $gw"
+            else
+                echo "$(date +%T) $dev: default route (table $tbl) gone, could not put it back"
+            fi
+        done' ims_route_guard </dev/null >> "$STAGE/ims_route_guard.log" 2>&1 &
+    echo $! > "$STAGE/ims_route_guard.pid"
+    echo "IMS route guard: $STAGE/ims_route_guard.log"
+fi
+
 # --- GAP SPLASH ---
 # A still OneOS screen for the black gap at the start of the switch. Run 32
 # (all.log): One UI's surfaceflinger was killed in [4b/6] at 13:09:24.55 (the
@@ -2908,10 +2947,9 @@ while true; do
                     [ \"\$(\$IW /system/bin/settings get system \$k 2>/dev/null)\" = 0 ] && \$IW /system/bin/settings put system \$k 1
                 done
             elif [ -f $STAGE/data/oneos_a13_on_a17 ]; then
-                # Round 26: Wi-Fi Calling off by default (ONEOS_A13_IWLAN=AP-assisted turns it on). One UI 5.1's legacy
-                # IWLAN never comes up on One UI 9's modem, and AP-assisted left the first registration after boot
-                # without an answer, and the phone without VoLTE for minutes (2026-12-05). The setting is turned off
-                # (EPDG then never tries Wi-Fi) and its menus, Settings entry and Quick Settings tile hidden.
+                # Round 26: ONEOS_A13_IWLAN=legacy (the default is AP-assisted again since round 30, with the IMS
+                # route guard above). One UI 5.1's legacy IWLAN never comes up on One UI 9's modem, so the setting
+                # is turned off (EPDG then never tries Wi-Fi) and its menus, Settings entry and Quick Settings tile hidden.
                 IW=\"timeout 20 $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh\"
                 \$IW /system/bin/settings put system wifi_call_enable1 0
                 \$IW /system/bin/content update --uri content://iwlansettings/todos/vowifisetting --bind wifi_call_enable:i:0 >/dev/null 2>&1
