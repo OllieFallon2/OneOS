@@ -7,7 +7,7 @@ passes its transaction code to IBinder::transact as an immediate right before th
   - aarch64: `movz w1, #N` within the 6 instructions before `blr xM`;
   - arm (Thumb-2): `movs r1, #N` within the 6 instructions before `blx rM`.
 Each becomes One UI 9's code for the same method (oneui51/*.tab, the tables guest_servicemanager_codes.py
-reads). Fails closed: every Bp method of the guest table must have exactly one such site, holding the guest
+reads), or for the method ALIAS names. Fails closed: every Bp method of the guest table must have exactly one such site, holding the guest
 table's code, and the method must have the same signature on the phone; otherwise nothing is written.
 
 Usage: guest_servicemanager_native.py <in libbinder.so> <out.so> [<guest table> <host table>]
@@ -21,6 +21,14 @@ import sys
 
 IFACE = "android.os.IServiceManager"
 MANGLED = "_ZN7android2os16BpServiceManager"
+# Guest methods sent as another phone method of the same signature. checkService -> getService (2026-12-08):
+# Android 13's native ServiceManagerShim::getService waits for a service with checkService only, which never
+# starts a lazy service; One UI 5.1's HALs ran from boot, One UI 9's vendor starts some only on demand
+# (media.converter, media.mpp, frcmc, snap, hostapd, ...). Gallery's pause froze in mediaserver's
+# getCurrentFrame: libimageconverter waited 5 s at a time for ISehColorConverterStore, which never came.
+# One UI 9's getService is checkService that also asks init to start a declared lazy service (it never
+# blocks), as Android 14+'s own getService does.
+ALIAS = {"checkService": "getService"}
 
 
 def die(msg):
@@ -170,9 +178,10 @@ def main(src, dst, gpath, hpath):
         if meth not in g:
             die(f"{meth}: a Bp method the guest table does not have")
         gc, gs = g[meth]
-        if meth not in h or h[meth][1] != gs:
-            die(f"{meth}: not the same method on the phone ({h.get(meth)})")
-        hc = h[meth][0]
+        hm = ALIAS.get(meth, meth)
+        if hm not in h or h[hm][1] != gs:
+            die(f"{meth}: not the same method on the phone as {hm} ({h.get(hm)})")
+        hc = h[hm][0]
         s = (sites_a64 if a64 else sites_t32)(elf, *defs[0])
         if len(s) != 1:
             die(f"{meth}: {len(s)} transact code sites {[(hex(o), c) for o, c in s]}")

@@ -5,8 +5,9 @@ set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 NDK="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}"
-CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
-STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+HOST_TAG="$(uname -s | tr A-Z a-z)-x86_64"   # linux-x86_64, or darwin-x86_64 on a Mac
+CC="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin/clang"
+STRIP="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin/llvm-strip"
 
 "$CC" --target=aarch64-linux-android29 -static -O2 -Wall -Wextra \
     -o "$DIR/../assets/zygote_exec" "$DIR/zygote_launcher.c"
@@ -34,3 +35,9 @@ ls -la "$DIR/../assets/oneos_bpf_ringbuf"
     -o "$DIR/../assets/oneos_btaudio" "$DIR/oneos_btaudio.cpp" -lbinder_ndk -llog -ldl
 "$STRIP" "$DIR/../assets/oneos_btaudio"
 ls -la "$DIR/../assets/oneos_btaudio"
+
+# Lazy HAL holder (oneos_hal_hold.c): dynamic as well, One UI 9's libbinder_ndk.so.
+"$CC" --target=aarch64-linux-android31 -O2 -Wall -Wextra \
+    -o "$DIR/../assets/oneos_hal_hold" "$DIR/oneos_hal_hold.c" -lbinder_ndk -ldl
+"$STRIP" "$DIR/../assets/oneos_hal_hold"
+ls -la "$DIR/../assets/oneos_hal_hold"

@@ -138,6 +138,35 @@ stayed registered (LTE → Wi-Fi in about 3 s; Wi-Fi → LTE re-registers with a
 route removed by hand after them came back in 0.5 s. AP-assisted is the default again (`ONEOS_A13_IWLAN=legacy`: the round 26 behaviour,
 Wi-Fi Calling off and hidden; `ONEOS_IMS_ROUTE_GUARD=0`: no guard).
 
+## Video pause freeze: lazy HALs (2026-12-08)
+
+Pausing a video in Gallery or Video Player froze the app. On pause, Gallery's Live Text asks mediaserver for
+the current frame (`MediaPlayer.semGetCurrentFrame`), holding the player's lock; mediaserver's
+`NuPlayer::getCurrentFrame` converts it with `libimageconverter.so`, which looked up
+`vendor.samsung.hardware.media.converter.ISehColorConverterStore/default` and waited 5 s at a time for it, again
+and again. One UI 9's vendor runs that HAL lazily (`interface aidl ...`, `disabled`, `oneshot`: started by
+servicemanager on request, gone when idle); One UI 5.1's ran it from boot. Android 13's native
+`ServiceManagerShim::getService` waits with `checkService` only, which never starts a lazy service, so nothing
+ever asked for it to start. Started by hand (`ctl.interface_start`), Gallery worked at once.
+
+Fix (`patches/guest_servicemanager_native.py`, `ALIAS`): the guest's native `BpServiceManager::checkService`
+is sent as One UI 9's `getService` (same signature), which is `checkService` plus a request to init to start a
+declared lazy service; it never blocks. One byte in `libbinder_patched.so` and `libbinder32_patched.so` (code 3
+-> 1). Tested in the guest's namespace with its own `service check`: the first call returns "not found" and
+starts the HAL, the next finds it; a missing service still returns "not found" at once. Other lazy HALs on
+One UI 9's vendor it reaches: `media.mpp`, `frcmc`, `snap`, `hostapd`, `dumpstate`, Samsung's security HALs.
+
+What it leaves: Android 13's shim still polls once a second, so each time the converter had gone idle again
+the next scrub waited 1001 ms (Gallery skipped about 116 frames, 14:55-14:56). Making the poll faster would
+also multiply the start requests for services that do not exist, so instead `oneos_hal_hold`
+(`native/oneos_hal_hold.c`, started by `oneos_switch.sh`, ended by `return_to_oneui.sh`) holds the HALs named in
+`ONEOS_HAL_HOLD` (default: the converter) from One UI 9's side for the session, as One UI 5.1 ran them. Tested
+15:00: the converter stayed on one pid, no waits or skipped frames while pausing and scrubbing.
+
+Side effect: guest lookups of a service One UI 9 does not declare now each ask init to start it, which init
+refuses (`PROP_ERROR_HANDLE_CONTROL_MESSAGE`). Seen every 10 s for `android.hardware.audio.core.IModule/default`:
+the session's `oneos_a2dp` loop runs the guest's `dumpsys --pid` on it. Harmless; nothing waits on it.
+
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
 
 The guest's `/optics`, `/prism` and `/omr` are empty folders, so `SemCscFeature` finds no carrier features

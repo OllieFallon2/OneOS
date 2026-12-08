@@ -1166,6 +1166,25 @@ if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_ROUTE_G
     echo "IMS route guard: $STAGE/ims_route_guard.log"
 fi
 
+# Lazy HAL holder (oneos_hal_hold.log, switcher/native/oneos_hal_hold.c): One UI 9's vendor starts some HALs
+# only on request and stops them when idle, and One UI 5.1's libbinder waits for a service by polling once a
+# second. Each time Samsung's colour converter had gone idle, Gallery and Video Player stalled a second on
+# scrubbing a paused video (mediaserver getCurrentFrame, 2026-12-08). This holds the HALs named in
+# ONEOS_HAL_HOLD for the session (empty: none); ended by return_to_oneui.sh and by the next session.
+hhp=$(cat "$STAGE/oneos_hal_hold.pid" 2>/dev/null)
+case "$hhp" in
+    ""|*[!0-9]*) ;;
+    *) tr '\0' ' ' < "/proc/$hhp/cmdline" 2>/dev/null | grep -q "oneos_hal_hold" && kill "$hhp" 2>/dev/null ;;
+esac
+rm -f "$STAGE/oneos_hal_hold.pid"
+HAL_HOLD="${ONEOS_HAL_HOLD-vendor.samsung.hardware.media.converter.ISehColorConverterStore/default}"
+if [ -n "$HAL_HOLD" ] && [ -f "$STAGE/oneos_hal_hold" ] && chmod 755 "$STAGE/oneos_hal_hold"; then
+    echo "=== $(date "+%F %T") session" >> "$STAGE/oneos_hal_hold.log"
+    $BB setsid "$STAGE/oneos_hal_hold" $HAL_HOLD </dev/null >> "$STAGE/oneos_hal_hold.log" 2>&1 &
+    echo $! > "$STAGE/oneos_hal_hold.pid"
+    echo "Lazy HAL holder: $STAGE/oneos_hal_hold.log"
+fi
+
 # --- GAP SPLASH ---
 # A still OneOS screen for the black gap at the start of the switch. Run 32
 # (all.log): One UI's surfaceflinger was killed in [4b/6] at 13:09:24.55 (the

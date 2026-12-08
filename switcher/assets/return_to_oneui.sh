@@ -648,6 +648,10 @@ done
 p=$(cat $S/ims_route_guard.pid 2>/dev/null)
 case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q ims_route_guard && kill -- "-$p" 2>/dev/null ;; esac
 rm -f $S/ims_route_guard.pid
+# So does the lazy HAL holder: One UI 9 lets its HALs stop when idle again.
+p=$(cat $S/oneos_hal_hold.pid 2>/dev/null)
+case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q oneos_hal_hold && kill "$p" 2>/dev/null ;; esac
+rm -f $S/oneos_hal_hold.pid
 if [ "$MODE" != inplace ]; then
     oneos_boot_release_display
     rm -f /data/local/tmp/oneos/data/guest_audio.flag /data/local/tmp/oneos/host_audio_hal_svcs

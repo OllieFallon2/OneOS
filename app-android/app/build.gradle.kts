@@ -129,6 +129,8 @@ val sessionScripts: Map<String, File> = linkedMapOf(
     "oneos_essential_key" to File(repoRoot, "switcher/assets/oneos_essential_key"),
     // oneui8test11: an empty BPF ring buffer for One UI 8's tethering module in an Android 17 guest (switcher/native/oneos_bpf_ringbuf.c).
     "oneos_bpf_ringbuf" to File(repoRoot, "switcher/assets/oneos_bpf_ringbuf"),
+    // 0.1.2: keeps One UI 9's lazy HALs up for the One UI 5.1 session (switcher/native/oneos_hal_hold.c).
+    "oneos_hal_hold" to File(repoRoot, "switcher/assets/oneos_hal_hold"),
     // 0.4.33: the status bar's dimension overlays on bar phones
     // (switcher/patches/OneOSOverlayDimen.java, build_overlay_dimen.sh).
     "OneOSOverlayDimen.dex" to File(repoRoot, "switcher/assets/OneOSOverlayDimen.dex"),
@@ -538,8 +540,8 @@ android {
         // 0.5.00 (129, published 11-13): every system on the S23 family (SM8550, HIDL audio HAL) plays A2DP through
         // the vendor's Bluetooth module with offload off, as One UI does; 0.4.99's bridge got the session but the
         // offload path failed with -38 (ColorOS 7eeafc87, 5528e31a; Pixel e353ca45). Not tried yet.
-        versionCode = 201
-        versionName = "0.1.1"
+        versionCode = 202
+        versionName = "0.1.2"
         // 0.4.56 (73), TEST CHANNEL ONLY: the Find N6 set's Theme Store logs every OkHttp request and reply (n6g_r7,
         // patches/theme_store_netlog.py) for the owner's "No Data" log; the next public build goes back to n6g_r6.
         // Send to the OneOS team (0.4.29, both editions): the report service's
