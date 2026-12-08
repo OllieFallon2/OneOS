@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.1" src="https://img.shields.io/badge/version-0.1.1-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.2" src="https://img.shields.io/badge/version-0.1.2-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.1.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.2.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -78,7 +78,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.1
+## Known issues in 0.1.2
 
 - **NFC is unavailable** in One UI 5.1 (shown as not supported in Settings). Android 13's NFC stack hangs
   when it talks to One UI 9's NFC hardware service, so this build turns it off. Samsung Pay and tap-to-pay
