@@ -23,7 +23,7 @@ container with its own zygote and system_server. You switch from the OneOS app a
 seconds.
 
 > [!WARNING]
-> **Experimental. It can break your phone's data. Do not try this unless you know what you are doing.**
+> **This fork is very experimental. It frequently crashes at random and can break your phone's data. Do not try this unless you know what you are doing.**
 > OneOS replaces core parts of a running system as root, and running an Android 13 system on Android 17's
 > services is further outside what Samsung ever intended than upstream OneOS. **Back up your accounts and
 > data first, and remove the screen lock (PIN, pattern, password, fingerprint, face) before switching.**
