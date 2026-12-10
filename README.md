@@ -72,6 +72,8 @@ seconds.
 5. To come back, tap **Back to One UI** in One UI 5.1, or hold **Volume Up + Volume Down** for 3 seconds.
    Stuck on the logo? Hold **Power + Volume Down** to restart into One UI 9.
 
+**Setting up biometrics:** OneOS 5.1 contains support for all types of biometric unlock (Password, Pattern, PIN, Fingerprint, Face) in One UI 5.1. Set them up normally how you would on any other Samsung device.
+
 **Updating the app:** install the new APK from One UI 9, open OneOS and tap **Update** so the session
 files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 
