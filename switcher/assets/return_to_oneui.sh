@@ -651,8 +651,18 @@ rm -f $S/ims_route_guard.pid
 # The session's DAD setting on rmnet (oneos_switch.sh, 0.1.3) goes back to One UI 9's values.
 if [ -s $S/rmnet_accept_dad.saved ]; then
     while read -r f v; do
-        case "$f:$v" in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad:[0-2]) echo "$v" > "$f" 2>/dev/null ;; esac
+        case "$f:$v" in
+            /proc/sys/net/ipv6/conf/default/accept_dad:[0-2]|/proc/sys/net/ipv6/conf/rmnet_data*/accept_dad:[0-2])
+                echo "$v" > "$f" 2>/dev/null ;;
+        esac
     done < $S/rmnet_accept_dad.saved
+    # rmnet interfaces RILD recreated during the session (not in the saved list) get the restored default
+    d=$(cat /proc/sys/net/ipv6/conf/default/accept_dad 2>/dev/null)
+    case "$d" in [0-2])
+        for f in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
+            [ -f "$f" ] && ! grep -q "^$f " $S/rmnet_accept_dad.saved && echo "$d" > "$f" 2>/dev/null
+        done ;;
+    esac
     rm -f $S/rmnet_accept_dad.saved
 fi
 # So does the lazy HAL holder: One UI 9 lets its HALs stop when idle again.
@@ -932,10 +942,16 @@ kill_ns() { # <mnt ns>: kills every process in it, waits up to 3 s; prints what 
         kl="$kl ${q##*/}:$(cat "$q/comm" 2>/dev/null)"
         kill -9 "${q##*/}" 2>/dev/null
     done
+    # 0.1.4: waits on the killed pids only, up to 5 s (a whole /proc scan per try took 70 s for 15 tries,
+    # 2026-12-12 21:30:40-21:31:49); a zombie's mountinfo is empty, so a zombie counts as gone.
     w=0
-    while [ $w -lt 15 ]; do
+    while [ $w -lt 25 ]; do
         al=0
-        for q in /proc/[0-9]*; do [ "$(readlink "$q/ns/mnt" 2>/dev/null)" = "$1" ] && { al=1; break; }; done
+        for e in $kl; do
+            q=/proc/${e%%:*}
+            [ -d "$q" ] && [ "$(readlink "$q/ns/mnt" 2>/dev/null)" = "$1" ] &&
+                ! "$BB" grep -q '^State:[[:space:]]*Z' "$q/status" 2>/dev/null && { al=1; break; }
+        done
         [ $al = 0 ] && break
         sleep 0.2; w=$((w + 1))
     done
@@ -953,9 +969,16 @@ for p in /proc/[0-9]*; do
     mps=$("$BB" awk -v s="$S/" -v r="/local/tmp/oneos/" 'index($5, s) == 1 || index($4, r) == 1 {print $5}' "$p/mountinfo" 2>/dev/null | "$BB" sort -r -u)
     [ -n "$mps" ] || continue
     u=0; t=0; pv=0
+    # oneos-oneui51 0.1.4: busybox through this shell's root (/proc/$$/root, resolved in the target namespace
+    # through its /proc), not $BB itself. Once the guest's /data bind is unmounted there, $BB (/data/adb/...)
+    # no longer exists in that namespace: 2026-12-12 21:30:40, Gallery's namespace, 48 of 49 unmounted, then
+    # "nsenter: can't execute '/data/adb/ksu/bin/busybox'" for the last, a kill that did not finish, the
+    # failsafe reboot. Falls back to $BB where the target has no /proc.
+    NBB="/proc/$$/root$BB"
+    "$BB" nsenter -t "${p##*/}" -m -- "$NBB" true 2>/dev/null || NBB="$BB"
     for mp in $mps; do
         t=$((t + 1))
-        "$BB" nsenter -t "${p##*/}" -m -- "$BB" mount --make-private "$mp" 2>/dev/null && pv=$((pv + 1))
+        "$BB" nsenter -t "${p##*/}" -m -- "$NBB" mount --make-private "$mp" 2>/dev/null && pv=$((pv + 1))
     done
     if [ $pv != $t ]; then
         say "stage mounts in another mount namespace ($n, pid ${p##*/} $(cat "$p/comm" 2>/dev/null)): only $pv of $t could be made private, none unmounted there"
@@ -966,7 +989,7 @@ for p in /proc/[0-9]*; do
     fi
     err=""
     for mp in $mps; do
-        e=$("$BB" nsenter -t "${p##*/}" -m -- "$BB" umount -l "$mp" 2>&1) && u=$((u + 1)) || err="${err:-$mp: $e}"
+        e=$("$BB" nsenter -t "${p##*/}" -m -- "$NBB" umount -l "$mp" 2>&1) && u=$((u + 1)) || err="${err:-$mp: $e}"
     done
     say "stage mounts in another mount namespace ($n, pid ${p##*/} $(cat "$p/comm" 2>/dev/null)): $t made private, $u of $t unmounted there"
     # 0.4.50: who holds what stays (owner's Fold, 2026-11-04 22:02: a long-lived sh kept rootfs, proc and

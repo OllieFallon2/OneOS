@@ -8927,6 +8927,16 @@ if grep -q '^ro.build.version.oneui=' "$ROOTFS/system/build.prop" 2>/dev/null &&
     for d in "$ROOTFS"/system/priv-app/KnoxGuard "$ROOTFS"/system/priv-app/SamsungDeviceHealthManagerService \
              "$ROOTFS"/system/priv-app/SamsungSmartSuggestions; do
         [ -d "$d" ] && [ ! -L "$d" ] || continue
+        # oneos-oneui51 0.1.4: the One UI 5.1 image is the S23's own (S911BXXS3AWIF), so its SIOP tables are
+        # this phone's; the crash above was another phone's tables. Device care's battery usage (screen on/off
+        # time, the graph) reads Device Health Manager's provider (com.sec.android.sdhms.fasprovider): hidden, the
+        # pane stayed at 0 minutes and "learning usage patterns" (2026-12-12). A session with it once lost Wi-Fi
+        # Calling at start, but sessions without it did too (20:56): that start-up 708 is its own, intermittent
+        # issue. ONEOS_GUEST_SDHMS=0 hides it again.
+        if [ "$A13_ON_A17" = 1 ] && [ "${d##*/}" = SamsungDeviceHealthManagerService ] && [ "${ONEOS_GUEST_SDHMS:-1}" = 1 ]; then
+            echo "One UI 5.1 (S23's own image): kept SamsungDeviceHealthManagerService for Device care's battery usage"
+            continue
+        fi
         if [ "$ONEUI95_FOLD8" = 1 ] && [ "${d##*/}" = SamsungSmartSuggestions ] &&
            [ "$(sha256sum "$ROOTFS/system/framework/framework.jar" | cut -d' ' -f1)" = "3a3e65e4a58655f3f77ddf99c7bcc44a0d45c661a245c48024f49e22d7614e86" ] &&
            [ "$(sha256sum "$d/SamsungSmartSuggestions.apk" 2>/dev/null | cut -d' ' -f1)" = "083ab3ff02b2aa7a92f99e4dd08eae698d71f0d2842e9fb5d065b59a0447f459" ]; then

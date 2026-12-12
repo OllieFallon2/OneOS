@@ -1173,16 +1173,23 @@ fi
 # Recorded at 19:52:37-39: the ePDG's address and the SLAAC one each tentative ~1.2 s. rmnet is raw IP, point
 # to point: DAD there has nobody to detect. Old values kept in rmnet_accept_dad.saved, put back by
 # return_to_oneui.sh. ONEOS_IMS_NODAD=0: off.
+# 0.1.4: conf/default too. RILD deletes and recreates rmnet_data* during a session ("rtrmnet created new vnd"),
+# and a recreated interface takes accept_dad from conf/default, so 0.1.3's per-interface 0 was lost: at
+# 2026-12-12 21:14:35 the new rmnet_data2 (ifindex 179) ran DAD again and IMS failed to bind its SLAAC address,
+# 708 on every retry. Interfaces are recreated, so default is also what return_to_oneui.sh puts them back to.
 if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_NODAD:-1}" = 1 ]; then
     [ -s "$STAGE/rmnet_accept_dad.saved" ] ||
-        for f in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
+        for f in /proc/sys/net/ipv6/conf/default/accept_dad /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
             [ -f "$f" ] && echo "$f $(cat "$f")"
         done > "$STAGE/rmnet_accept_dad.saved"
+    grep -q '/conf/default/' "$STAGE/rmnet_accept_dad.saved" ||
+        echo "/proc/sys/net/ipv6/conf/default/accept_dad $(cat /proc/sys/net/ipv6/conf/default/accept_dad)" >> "$STAGE/rmnet_accept_dad.saved"
+    echo 0 > /proc/sys/net/ipv6/conf/default/accept_dad 2>/dev/null
     n=0
     for f in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
         [ -f "$f" ] && echo 0 > "$f" 2>/dev/null && n=$((n + 1))
     done
-    echo "IMS: duplicate address detection off on $n rmnet interfaces (rmnet_accept_dad.saved)"
+    echo "IMS: duplicate address detection off on $n rmnet interfaces and for new ones (default $(cat /proc/sys/net/ipv6/conf/default/accept_dad); rmnet_accept_dad.saved)"
 fi
 
 # Lazy HAL holder (oneos_hal_hold.log, switcher/native/oneos_hal_hold.c): One UI 9's vendor starts some HALs

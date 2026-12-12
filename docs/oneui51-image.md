@@ -156,6 +156,21 @@ registered on the first REGISTER both times, about 4.5 s after the SIM loaded (1
 19:55:03 → 19:55:07), Wi-Fi Calling back in about 6 s by the user's count. Not yet tested: a whole session started
 by the new script, and an in-place return.
 
+### Recreated rmnet interfaces (0.1.4, 2026-12-12)
+
+0.1.3's fix did not last a whole session. RILD deletes and recreates `rmnet_data*` (`rtrmnet created new vnd`),
+and a new interface takes `accept_dad` from `conf/default`, which was still 1. From then on, every IWLAN REGISTER
+failed with 708 and the 2-minute throttle, while LTE registered normally. A capture (`tcpdump -i any` in the
+host namespace, 21:11-21:15) showed IKE and ESP to the ePDG both ways, but no SIP at all on `epdg2` or
+`rmnet_data2` (ifindex 179, new). It also showed the neighbour solicitations of DAD for both new addresses
+about 1 s before IMS logged `Could not bind to [2405:dc00:6ff:d1c:98e7:… port=5060]` (21:14:35.813). This
+outage was first blamed on Device Health Manager (below) after one session each way, but sessions without it
+failed the same way.
+
+Fix: `oneos_switch.sh` also sets `conf/default/accept_dad` to 0 for the session (saved in
+`rmnet_accept_dad.saved`). `return_to_oneui.sh` restores it, and sets any `rmnet_data*` that is not in the saved
+list back to the restored default. Set live at 21:16:47; the next REGISTER at 21:16:51 registered.
+
 ## Video pause freeze: lazy HALs (2026-12-08)
 
 Pausing a video in Gallery or Video Player froze the app. On pause, Gallery's Live Text asks mediaserver for
@@ -224,6 +239,33 @@ without a rebuild. The app's Update deletes it, so write it after an update.
 
 The cleaner fix would be the guest's `LazyService.addService` sending `#LAZY_PRE_ADD#_<name>` itself, so services stay
 lazy; that needs One UI 9's exact pre-add parcel first.
+
+## Battery usage: Device Health Manager (0.1.4, 2026-12-12)
+
+Device care's battery pane showed "learning usage patterns" with 0 minutes of screen-on and screen-off time,
+even though BatteryStats was fine (1h47m screen on since charge). Device care reads Device Health Manager's
+provider `com.sec.android.sdhms.fasprovider` (`DC.BatteryDataRepository: SecurityException ... provider not
+found`). `guest_prepare.sh` hides `SamsungDeviceHealthManagerService` in every One UI guest, because upstream
+hit crashes from the S26 Ultra's SIOP thermal tables on other phones. This image is the S23's own
+(S911BXXS3AWIF), so its tables match the phone. 0.1.4 keeps the app when the guest is One UI 5.1 on One UI 9
+(`A13_ON_A17`); `ONEOS_GUEST_SDHMS=0` hides it again. With it kept, the provider registered, and its databases
+(`sec_batterystats*`, `fas.db` and others) began recording.
+
+The graph filled in at once. Screen-on and screen-off time only count time on battery: the first off-charger
+stretch recorded 96 s, and the pane's totals come from an hourly summary, so they fill in with use.
+
+## Return rebooted from a Gallery namespace (0.1.4, 2026-12-12)
+
+An in-place return ended in the failsafe reboot (about 2 minutes of black screen, then a cold boot into One UI
+9). Gallery (pid 6194) had a mount namespace of its own with 49 stage mounts. `return_to_oneui.sh` unmounts
+those inside that namespace through `nsenter -t <pid> -m -- $BB umount`. After 48 of them, the guest's `/data`
+bind was gone there, so `$BB` (`/data/adb/ksu/bin/busybox`) no longer existed in that namespace: `nsenter: can't
+execute`. The namespace kill that followed spent 70 s waiting (a full `/proc` scan per try), the process was still
+listed, and the "stage still mounted" check rebooted.
+
+Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return script's own root from inside the
+target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
+counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
 
