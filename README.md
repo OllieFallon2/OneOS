@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.2" src="https://img.shields.io/badge/version-0.1.2-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.3" src="https://img.shields.io/badge/version-0.1.3-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.2.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.3.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,7 +80,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.2
+## Known issues in 0.1.3
 
 - **NFC is unavailable** in One UI 5.1 (shown as not supported in Settings). Android 13's NFC stack hangs
   when it talks to One UI 9's NFC hardware service, so this build turns it off. Samsung Pay and tap-to-pay
@@ -90,8 +90,13 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
   9 on the S23 runs 64-bit apps only.
 - **Missing apps:** Clock, Calculator, Samsung Notes, Voice Recorder, Samsung Internet and Samsung Email
   are not in the image. Install them from the Galaxy Store.
-- **Samsung Pass and other Knox functions** are non-functional and fail with various errors.
 - **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
+- **Samsung Pass needs updating** from the Galaxy Store before you set it up. The version in the image fails
+  at the account sign-in step with error 163.
+- **Fingerprints and face survive a reinstall of One UI 5.1.** One UI 5.1's fingerprints are kept by the
+  phone's secure hardware, outside One UI 5.1's data, so **Remove OneOS data** does not delete them: delete
+  them in One UI 5.1's Settings first. Face is not yet kept apart from One UI 9's own face data.
+- **MMS pictures you send** can show as blank on your side; the recipient still gets them.
 - Harmless: after each return One UI 9's thermal service restarts once. Nothing to do.
 
 ## What this fork changes
@@ -108,6 +113,12 @@ On top of upstream OneOS 0.5.56:
 - **Mobile data, calls over Wi-Fi, eSIM and the S23's carrier settings**, set up for an Android 13 guest.
 - **Quieter logging** at One UI's own levels during a session, for less heat and battery use.
 - **Settings opens first time** (it no longer closes on its first launch after boot).
+- **Samsung Pass and Samsung's lazy services** (0.1.3): 16 system services One UI 5.1 starts on first use
+  (Samsung Pass's authenticator, Blockchain Keystore, Knox and others) never started on One UI 9's servicemanager;
+  the session now starts them ([docs/oneui51-image.md](docs/oneui51-image.md)).
+- **Wi-Fi Calling after a SIM swap** (0.1.3): back in seconds instead of about 2½ minutes. A fresh IMS address was still
+  being checked for duplicates when Samsung's IMS bound to it, so its first registration failed. Duplicate address
+  detection is off on the mobile data interfaces for the session (see docs/oneui51-image.md).
 - **Only One UI 5.1, only on the S23**: the other systems, phones and OEM patch code were removed, along
   with update checks against upstream's releases, so this app never offers or downloads upstream builds.
 

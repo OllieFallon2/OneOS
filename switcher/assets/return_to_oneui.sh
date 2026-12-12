@@ -648,6 +648,13 @@ done
 p=$(cat $S/ims_route_guard.pid 2>/dev/null)
 case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q ims_route_guard && kill -- "-$p" 2>/dev/null ;; esac
 rm -f $S/ims_route_guard.pid
+# The session's DAD setting on rmnet (oneos_switch.sh, 0.1.3) goes back to One UI 9's values.
+if [ -s $S/rmnet_accept_dad.saved ]; then
+    while read -r f v; do
+        case "$f:$v" in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad:[0-2]) echo "$v" > "$f" 2>/dev/null ;; esac
+    done < $S/rmnet_accept_dad.saved
+    rm -f $S/rmnet_accept_dad.saved
+fi
 # So does the lazy HAL holder: One UI 9 lets its HALs stop when idle again.
 p=$(cat $S/oneos_hal_hold.pid 2>/dev/null)
 case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q oneos_hal_hold && kill "$p" 2>/dev/null ;; esac

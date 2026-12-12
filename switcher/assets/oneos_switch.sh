@@ -1165,6 +1165,25 @@ if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_ROUTE_G
     echo $! > "$STAGE/ims_route_guard.pid"
     echo "IMS route guard: $STAGE/ims_route_guard.log"
 fi
+# oneos-oneui51 0.1.3: no duplicate address detection on the rmnet interfaces for the session. After a SIM is
+# taken out and put back, the IMS PDN comes up fresh on IWLAN and Samsung's IMS binds its SIP socket 0.05 s
+# later; every new address on rmnet is "tentative" for about 1.2 s (DAD), and when IMS picked one still in that
+# state the bind failed (2026-12-12 19:47:45: "Could not bind to [2405:...:428f port=5060]"), the REGISTER never
+# went out (708 TimerF) and IMS throttled the next try for two minutes (no Wi-Fi Calling or VoLTE meanwhile).
+# Recorded at 19:52:37-39: the ePDG's address and the SLAAC one each tentative ~1.2 s. rmnet is raw IP, point
+# to point: DAD there has nobody to detect. Old values kept in rmnet_accept_dad.saved, put back by
+# return_to_oneui.sh. ONEOS_IMS_NODAD=0: off.
+if [ "${ONEOS_A13_IWLAN:-AP-assisted}" = AP-assisted ] && [ "${ONEOS_IMS_NODAD:-1}" = 1 ]; then
+    [ -s "$STAGE/rmnet_accept_dad.saved" ] ||
+        for f in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
+            [ -f "$f" ] && echo "$f $(cat "$f")"
+        done > "$STAGE/rmnet_accept_dad.saved"
+    n=0
+    for f in /proc/sys/net/ipv6/conf/rmnet_data*/accept_dad; do
+        [ -f "$f" ] && echo 0 > "$f" 2>/dev/null && n=$((n + 1))
+    done
+    echo "IMS: duplicate address detection off on $n rmnet interfaces (rmnet_accept_dad.saved)"
+fi
 
 # Lazy HAL holder (oneos_hal_hold.log, switcher/native/oneos_hal_hold.c): One UI 9's vendor starts some HALs
 # only on request and stops them when idle, and One UI 5.1's libbinder waits for a service by polling once a
@@ -2840,13 +2859,69 @@ ON=$(G /system/bin/cmd overlay list --user 0 2>/dev/null | sed -n 's/^.*\[x\] co
 echo "[UI Activator] early overlays: $n0 saved, on before SystemUI: ${ON:-none} ($((t / 10)) s for the overlay service; SystemUI $(G /system/bin/pidof com.android.systemui >/dev/null 2>&1 && echo already up || echo not up yet))"
 OVLEARLY
 chmod 700 "$STAGE/tmp/ovl_early.sh"
+# oneos-oneui51 0.1.3: Samsung's lazy services for the Android 13 guest. One UI 5.1's system_server hands 16
+# services (SemAuthnrService, SemService, blockchain, dsms, rcp, Knox's password_policy, enterprise_license_policy,
+# dar, iccc, hdm_service, ...) to its lazy_service (ServiceManager.addService(name, Class)), which creates one when
+# servicemanager asks for it. One UI 5.1's servicemanager asks lazy_service on any lookup miss; One UI 9's, the one
+# the guest shares, asks only for names system_server declared first as "#LAZY_PRE_ADD#_<name>", which Android 13's
+# framework never sends. So none of them ever started in a session: Samsung Pass failed with 162 (the auth framework's
+# "AuthnrService is null", execSecurelyWithDrk() failed). This asks lazy_service itself (ILazyService.getService, code
+# 1) for every name it still lists as uninitialized, once per guest system_server, the way the servicemanager of One
+# UI 5.1 would on first use. Tested by hand on the S23 (2026-12-09): all 16 created, system_server unchanged, Samsung
+# Pass set up. Run by the UI activator; log lazy_services.log. ONEOS_A13_LAZY=0: off; ONEOS_A13_LAZY_SKIP="<names>":
+# leave those uninitialized.
+cat > "$STAGE/tmp/a13_lazy.sh" <<'A13LAZY'
+#!/system/bin/sh
+# a13_lazy.sh <guest system_server pid> <busybox> [<names to skip>]
+P=$1; BB=$2; SKIP=" $3 "
+# $STAGE/lazy_skip (optional, root's): more names to leave uninitialized, one per line or space-separated.
+# Lets one session test a subset without a rebuild (Samsung Pass 163 hunt, 2026-12-12). No file: all start.
+SKF="${0%/tmp/a13_lazy.sh}/lazy_skip"
+if [ -f "$SKF" ] && [ "$($BB stat -c %u "$SKF")" = 0 ]; then
+    SKIP="$SKIP $(tr '\n\r\t' '   ' < "$SKF" | tr -cd 'A-Za-z0-9_. ') "
+    echo "$(date '+%T') lazy_skip: $(echo $SKIP)"
+fi
+G="$BB nsenter -t $P -m /system/bin/sh /data/oneos_genv.sh"
+lazy_names() {
+    $BB timeout 20 $G /system/bin/dumpsys lazy_service 2>/dev/null |
+        sed -n '/^# Uninitialized services/,/^# Logs/p' | grep -v '^#' | tr -d ' \r' | grep -E '^[A-Za-z0-9_.]+$'
+}
+# lazy_service is added early in system_server's start; the names come with its "services ready" step. Wait up to
+# 5 minutes for a list that holds still for 10 s (the step adds them from a pool thread).
+t=0; last=''; same=0
+while [ $t -lt 300 ]; do
+    [ -d "/proc/$P" ] || { echo "$(date '+%T') system_server $P is gone; nothing started"; exit 0; }
+    now=$(lazy_names | tr '\n' ' ')
+    if [ -n "$now" ] && [ "$now" = "$last" ]; then
+        same=$((same + 5)); [ $same -ge 10 ] && break
+    else
+        same=0
+    fi
+    last=$now; sleep 5; t=$((t + 5))
+done
+[ -n "$last" ] || { echo "$(date '+%T') lazy_service lists no uninitialized services (after ${t} s); nothing to start"; exit 0; }
+echo "$(date '+%T') uninitialized: $last"
+ok=0; fail=0
+for s in $last; do
+    case "$SKIP" in *" $s "*) echo "$(date '+%T') $s: skipped (ONEOS_A13_LAZY_SKIP or lazy_skip)"; continue ;; esac
+    [ -d "/proc/$P" ] || { echo "$(date '+%T') system_server $P is gone; stopping"; break; }
+    r=$($BB timeout 20 $G /system/bin/service call lazy_service 1 s16 "$s" 2>&1 | tr -d '\n' | cut -c1-120)
+    if $BB timeout 10 $G /system/bin/service check "$s" 2>/dev/null | grep -q ': found'; then
+        ok=$((ok + 1)); echo "$(date '+%T') $s: started"
+    else
+        fail=$((fail + 1)); echo "$(date '+%T') $s: not registered ($r)"
+    fi
+done
+echo "$(date '+%T') done: $ok started, $fail failed; system_server $([ -d "/proc/$P" ] && echo "still $P" || echo "$P gone")"
+A13LAZY
+chmod 700 "$STAGE/tmp/a13_lazy.sh"
 # 0.5.18: kept in a variable, written to a file through a here-document (no argument: /system/bin/sh's printf is a
 # program) and run from there. As `sh -c "<script>"` it hit the kernel's 128 KiB limit for one argument once it grew
 # past it (A36, Nothing: "Argument list too long", no status bar, power key or cutout overlays that session).
 UIA="
 BB=\"$BB\"
 [ -n \"\$BB\" ] || BB=\$(which busybox 2>/dev/null || echo /data/adb/ksu/bin/busybox)
-GEN=\$(cat $STAGE/tmp/softreboot.gen 2>/dev/null); PASS=1; BRPID=''; OVPID=''; AAPID=''
+GEN=\$(cat $STAGE/tmp/softreboot.gen 2>/dev/null); PASS=1; BRPID=''; OVPID=''; AAPID=''; LZPID=''
 while true; do
 while true; do
     sleep 2
@@ -2868,6 +2943,14 @@ while true; do
             AAPID=\$PID
             ($BB nohup $BB nsenter -t \$PID -m /system/bin/sh /data/oneos_genv.sh /system/bin/env CLASSPATH=/data/oneos_edm_stub.dex /system/bin/app_process /system/bin OneOSAaid \$PID > $STAGE/aaid.log 2>&1 </dev/null &)
             echo '[UI Activator] key attestation ids: OneOSAaid started'
+        fi
+        # oneos-oneui51 0.1.3: Samsung's lazy services for an Android 13 guest (tmp/a13_lazy.sh, see where the
+        # switch writes it). Once per guest system_server; it waits for the names itself. ONEOS_A13_LAZY=0: off.
+        if [ \"\$PID\" != \"\$LZPID\" ] && [ -f $STAGE/data/oneos_a13_on_a17 ] && [ \"${ONEOS_A13_LAZY:-1}\" = 1 ] &&
+           [ -f $STAGE/tmp/a13_lazy.sh ]; then
+            LZPID=\$PID
+            ($BB nohup $BB sh $STAGE/tmp/a13_lazy.sh \$PID \"\$BB\" \"${ONEOS_A13_LAZY_SKIP:-}\" >> $STAGE/lazy_services.log 2>&1 </dev/null &)
+            echo '[UI Activator] Samsung lazy services: starter running (lazy_services.log)'
         fi
         # Bring apps, early (owner, 11-10: the apps came 10-15 s after the
         # launcher; the restore below only starts at the end of this pass, about

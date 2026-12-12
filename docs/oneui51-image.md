@@ -138,6 +138,24 @@ stayed registered (LTE → Wi-Fi in about 3 s; Wi-Fi → LTE re-registers with a
 route removed by hand after them came back in 0.5 s. AP-assisted is the default again (`ONEOS_A13_IWLAN=legacy`: the round 26 behaviour,
 Wi-Fi Calling off and hidden; `ONEOS_IMS_ROUTE_GUARD=0`: no guard).
 
+### After a SIM is taken out and put back (0.1.3, 2026-12-12)
+
+Wi-Fi Calling sometimes came back only after about 2½ minutes, with neither Wi-Fi Calling nor VoLTE in
+between. After the SIM loads, the IMS PDN comes up fresh on IWLAN, and Samsung's IMS binds its SIP socket
+0.05 s later. Every new address on the rmnet interface is `tentative` for about 1.2 s while the kernel runs
+duplicate address detection (DAD), and the interface gets two: the ePDG's and a SLAAC one from the router
+advertisement through the tunnel. When IMS picked one still tentative, the bind failed (19:47:45: `Could not bind
+to [2405:…:428f port=5060]`), the REGISTER never went out (708 TimerF), and IMS throttled the next try for two
+minutes (registered 19:50:03). A swap where IMS picked the ready address registered in 2 s (19:52:38). An
+address recorder at 100 ms showed each address tentative for 1.2 s.
+
+Fix: `oneos_switch.sh` turns DAD off (`accept_dad=0`) on every `rmnet_data*` for the session. rmnet is raw IP and
+point to point, so DAD there has nobody to find. The old values go to `rmnet_accept_dad.saved`, and
+`return_to_oneui.sh` puts them back. `ONEOS_IMS_NODAD=0` turns it off. Live test with the setting, two swaps:
+registered on the first REGISTER both times, about 4.5 s after the SIM loaded (19:54:19 → 19:54:23 and
+19:55:03 → 19:55:07), Wi-Fi Calling back in about 6 s by the user's count. Not yet tested: a whole session started
+by the new script, and an in-place return.
+
 ## Video pause freeze: lazy HALs (2026-12-08)
 
 Pausing a video in Gallery or Video Player froze the app. On pause, Gallery's Live Text asks mediaserver for
@@ -166,6 +184,46 @@ also multiply the start requests for services that do not exist, so instead `one
 Side effect: guest lookups of a service One UI 9 does not declare now each ask init to start it, which init
 refuses (`PROP_ERROR_HANDLE_CONTROL_MESSAGE`). Seen every 10 s for `android.hardware.audio.core.IModule/default`:
 the session's `oneos_a2dp` loop runs the guest's `dumpsys --pid` on it. Harmless; nothing waits on it.
+
+## Samsung Pass and Samsung's lazy services (0.1.3, 2026-12-09 to 12-12)
+
+Samsung Pass stopped at setup with error 162. The log: the auth framework (`com.samsung.android.authfw`) found no
+`SemAuthnrService` ("AuthnrService is null"), so it could not make the account key in the TEE with the device key
+(`execSecurelyWithDrk() failed`, `MakePubKeyResponse` null), and Samsung Pass's precondition check reported
+`AUTH_FRAMEWORK, 162`. The TEE side was fine: One UI 9's `authfw@1.0` and `drk@2.0` HALs were running.
+
+One UI 5.1's system_server registers 16 services lazily: `ServiceManager.addService(name, Class)` hands them to its
+`lazy_service` (`android.os.LazyService`), which creates one on its first `getService`. They are SemAuthnrService,
+SemService, blockchain, dsms, rcp, SemVideoTranscodingService and Knox's password_policy, enterprise_license_policy,
+remoteinjection, mpos_service, dar, iccc, hdm_service, mum_container_rcp_policy, HcmManagerService and
+knoxai_system_service. One UI 5.1's servicemanager asks `lazy_service` on any lookup miss. One UI 9's, which the guest
+shares, asks only for names system_server declared first as `#LAZY_PRE_ADD#_<name>` (its `mNameToLazy`), and Android
+13's framework never declares them. So none of the 16 ever started in a session (`dumpsys lazy_service`: all under
+"Uninitialized services" after two days). A protocol change, not a renumbering: the binder tables could not catch it.
+
+Fix: `oneos_switch.sh` writes `tmp/a13_lazy.sh`, which the UI activator runs once per guest system_server. It waits
+for `lazy_service`'s list of uninitialized names to hold still, then asks `lazy_service` for each one
+(`ILazyService.getService`, code 1), as One UI 5.1's servicemanager would on first use, and checks that the name is
+registered. Log: `lazy_services.log`. `ONEOS_A13_LAZY=0`: off; `ONEOS_A13_LAZY_SKIP="<names>"`: leave those alone.
+
+Tested: by hand on 2026-12-09 (all 16 created, the same system_server; Samsung Pass set up and added itself to the
+home screen), and the helper itself on 2026-12-12 on a freshly set up One UI 5.1 (16 started in 2 s, the same
+system_server).
+Whole sessions started by the new `oneos_switch.sh` (2026-12-12): all 16 started by themselves within seconds of the
+home screen, system_server unchanged.
+
+After a fresh install, setting up Samsung Pass then fails with **error 163**: the sign-in step
+(`PassAccountOperation.accountSignIn`) is rejected by the authenticator trusted app (`tlcFidoAuthnr: TA did not send a
+valid result`, ret 1010; `cannot decode tag. decodedTag = 0, tag = 14098`). The Samsung Pass that ships in the image is
+too old for that step. **Updating Samsung Pass from the Galaxy Store fixes it** (2026-12-12): setup then went through
+and Pass added itself to the home screen. Ruled out on the way: the leftover fingerprints (deleting and enrolling them
+again changed nothing), the account and sales-code properties.
+
+`$STAGE/lazy_skip` (optional, root's): names the starter leaves uninitialized, one per line, for testing a subset
+without a rebuild. The app's Update deletes it, so write it after an update.
+
+The cleaner fix would be the guest's `LazyService.addService` sending `#LAZY_PRE_ADD#_<name>` itself, so services stay
+lazy; that needs One UI 9's exact pre-add parcel first.
 
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
 
