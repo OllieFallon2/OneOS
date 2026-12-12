@@ -346,6 +346,30 @@ GUEST_MM=$(awk -v d="$GUEST_DEV" 'BEGIN {
     minor = (d % 256) + (int(d / 4096 / 256) % 4096) * 256;
     printf "%d:%d", major, minor;
 }')
+# oneos-oneui51 0.1.5: Samsung's app freezer (Freecess, in One UI 5.1's framework too) freezes apps with the
+# cgroup v1 freezer: it moves them into /dev/freezer/frozen, which stays FROZEN. A task there sleeps in
+# __refrigerator and SIGKILL waits until it is thawed; writing 0 to its cgroup v2 cgroup.freeze does not reach
+# it. On 2026-12-12 22:43 the guest's AR Emoji and Notes sat there, outlived the kill loop and Gate B, and the
+# return rebooted. One UI 9's own apps are not running during a return, so every task in a frozen v1 freezer
+# group is the guest's: each is moved to the freezer root (thawed; attaching thaws it) before it is killed.
+FZ_ROOT=$(awk '$3 == "cgroup" && $4 ~ /(^|,)freezer(,|$)/ { print $2; exit }' /proc/mounts 2>/dev/null)
+thaw_v1() { # [pid...]: those pids, or every task of every frozen v1 freezer group
+    [ -n "$FZ_ROOT" ] && [ -w "$FZ_ROOT/cgroup.procs" ] || return 0
+    if [ $# -gt 0 ]; then
+        for t in "$@"; do echo "$t" > "$FZ_ROOT/cgroup.procs" 2>/dev/null; done
+        return 0
+    fi
+    tn=0
+    for fs in "$FZ_ROOT"/*/freezer.state; do
+        [ -f "$fs" ] || continue
+        case "$(cat "$fs" 2>/dev/null)" in FROZEN|FREEZING) ;; *) continue ;; esac
+        for t in $(cat "${fs%/*}/cgroup.procs" 2>/dev/null); do
+            echo "$t" > "$FZ_ROOT/cgroup.procs" 2>/dev/null && tn=$((tn + 1))
+        done
+    done
+    [ $tn = 0 ] || echo "Thawed $tn process(es) from the v1 freezer ($FZ_ROOT)"
+}
+thaw_v1
 if [ -n "$GUEST_NS" ] && [ "$GUEST_NS" != "$HOST_NS" ]; then
     # Repeated: a guest zygote or init-like parent can fork while the first
     # pass runs, and nothing of the guest may outlive the return.
@@ -939,6 +963,7 @@ kill_ns() { # <mnt ns>: kills every process in it, waits up to 3 s; prints what 
         [ "$(readlink "$q/ns/mnt" 2>/dev/null)" = "$1" ] || continue
         cg=$("$BB" awk -F: '$1 == "0" { print $3; exit }' "$q/cgroup" 2>/dev/null)
         case "$cg" in /*) [ -f "/sys/fs/cgroup$cg/cgroup.freeze" ] && echo 0 > "/sys/fs/cgroup$cg/cgroup.freeze" 2>/dev/null ;; esac
+        thaw_v1 "${q##*/}"
         kl="$kl ${q##*/}:$(cat "$q/comm" 2>/dev/null)"
         kill -9 "${q##*/}" 2>/dev/null
     done
@@ -1324,14 +1349,19 @@ if [ $g != 0 ] && [ -n "$GUEST_DEV" ]; then
         sv="$sv ${p##*/}:$(cat "$p/comm" 2>/dev/null):$st:$(cat "$p/wchan" 2>/dev/null)"
         cg=$("$BB" awk -F: '$1 == "0" { print $3; exit }' "$p/cgroup" 2>/dev/null)
         case "$cg" in /*) [ -f "/sys/fs/cgroup$cg/cgroup.freeze" ] && echo 0 > "/sys/fs/cgroup$cg/cgroup.freeze" 2>/dev/null ;; esac
+        thaw_v1 "${p##*/}"
         kill -9 "${p##*/}" 2>/dev/null
     done
     say "Gate B: $g guest processes outlived the kill loop (pid:name:state:wait):$sv; thawed and killed again"
+    # 0.1.5: waits on the survivors only. A whole-/proc stat scan per try made this 5 s wait 2 min 15 s
+    # (2026-12-12 22:43:34-22:45:49). A zombie counts as gone.
     w=0
     while [ $w -lt 25 ]; do
         sleep 0.2; w=$((w + 1)); g=0
-        for p in /proc/[0-9]*; do
-            [ "$(stat -L -c %d "$p/root/" 2>/dev/null)" = "$GUEST_DEV" ] && g=$((g + 1))
+        for e in $sv; do
+            p=/proc/${e%%:*}
+            [ -d "$p" ] && [ "$(stat -L -c %d "$p/root/" 2>/dev/null)" = "$GUEST_DEV" ] &&
+                ! "$BB" grep -q '^State:[[:space:]]*Z' "$p/status" 2>/dev/null && g=$((g + 1))
         done
         [ $g = 0 ] && break
     done

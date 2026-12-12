@@ -9611,13 +9611,41 @@ fi
 # that holds One UI's payment and key applets. With maximum caution the guest
 # leaves them alone; NFC is simply absent in the guest's Settings.
 # ONEOS_A13_NFC=1 keeps them.
-# Fork, 2026-12-07: NFC is a known gap. With NfcNci kept (ONEOS_A13_NFC=1) the A13 stack (MW 13.09) gets past
+# Fork, 2026-12-07 (fixed in 0.1.5, below): NFC was a known gap. With NfcNci kept (ONEOS_A13_NFC=1) the A13 stack (MW 13.09) gets past
 # firmware and storage but hangs in HCI startup against One UI 9's NXP HAL (14.0b) and firmware: a fresh HCI
 # session, the eSE re-creates its APDU pipe and the stack then waits forever; NfcService's watchdog aborts it
 # every 90 s and it restarts (heat, "NFC keeps stopping"). One UI 9's own stack restores the chip's session
 # instead. Hidden by default, like SecureElement (ONEOS_A13_SE=1 keeps it), and the guest is also given empty
 # copies of One UI 9's android.hardware.nfc*.xml features, so the guest's Settings has no NFC entry (with the
 # features and no NFC service its NFC page crashed on a null NfcAdapter). One UI 9's files are not touched.
+# oneos-oneui51 0.1.5: NFC in the guest, on by default. The hang above is not the eSE: on One UI 9's
+# controller firmware (1.1.32) the T4T NFCEE subsystem (NFA id 9) reports enable-complete although the A13
+# stack never put it in nfa_sys_cb's enable_cplt_mask, and nfa_sys_cback_notify_enable_complete sends
+# NFA_DM_ENABLE_EVT only when the flags EQUAL the mask (0x6ec vs 0x4ec, read from the live process on
+# 2026-12-12). A copy of the image's libnfc-nxpsn.so with that one compare changed to "every expected
+# subsystem is ready" (file offset 0xa2128: cmp w8,w9 -> bics wzr,w9,w8) is bound over it for the session:
+# NFA_Enable completes, RF discovery starts and tags are read. The eSE and its applets are not touched, and
+# SecureElement stays hidden. Both hashes are checked; anything else leaves NFC hidden. ONEOS_A13_NFC=0: off.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-1}" = 1 ]; then
+    ONEOS_A13_NFC=0
+    NFC_LIB="$ROOTFS/system/lib64/libnfc-nxpsn.so"; NFC_PATCHED="$STAGE/libnfc-nxpsn_patched.so"
+    rm -f "$NFC_PATCHED.tmp"
+    if [ "$($BB sha256sum "$NFC_LIB" 2>/dev/null | cut -d' ' -f1)" = 4e23dc67b1bf0fdd259ba3c173aec94bff757ec82b7cc12f9b6f010bdb9a96bd ] &&
+       cp "$NFC_LIB" "$NFC_PATCHED.tmp" &&
+       printf '\077\001\050\152' | $BB dd of="$NFC_PATCHED.tmp" bs=1 seek=663848 conv=notrunc 2>/dev/null &&
+       [ "$($BB sha256sum "$NFC_PATCHED.tmp" | cut -d' ' -f1)" = 61e29ce55046f0cad6e20984559bdb3fb0c9498150b07035961a0e0eb3107fa0 ] &&
+       mv -f "$NFC_PATCHED.tmp" "$NFC_PATCHED" && chmod 644 "$NFC_PATCHED" &&
+       $BB chcon u:object_r:system_lib_file:s0 "$NFC_PATCHED" 2>/dev/null &&
+       $BB mount --bind "$NFC_PATCHED" "$NFC_LIB" &&
+       [ "$(stat -c %d:%i "$NFC_LIB")" = "$(stat -c %d:%i "$NFC_PATCHED")" ]; then
+        $BB mount -o remount,bind,ro "$NFC_LIB" 2>/dev/null || true
+        ONEOS_A13_NFC=1
+        echo "NFC: One UI 5.1's NFC stack kept, libnfc-nxpsn_patched.so -> system/lib64/libnfc-nxpsn.so (enable-mask fix)"
+    else
+        rm -f "$NFC_PATCHED.tmp"
+        echo "!!! NFC: the image's libnfc-nxpsn.so is not the known S911BXXS3AWIF build or could not be patched; NFC stays hidden"
+    fi
+fi
 A13_HIDE=""
 [ "${ONEOS_A13_NFC:-0}" = 1 ] || A13_HIDE="$ROOTFS/system/app/NfcNci"
 [ "${ONEOS_A13_SE:-0}" = 1 ] || A13_HIDE="$A13_HIDE $ROOTFS/system/app/SecureElement"

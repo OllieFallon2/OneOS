@@ -267,6 +267,44 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## NFC (0.1.5, 2026-12-12)
+
+Up to 0.1.4 the guest had no NFC: NfcNci was hidden and the guest's NFC feature files were emptied. With NfcNci
+kept, the A13 NXP stack (`/system/lib64/libnfc-nxpsn.so`, MW 13.09) started on One UI 9's NFC HAL
+(`android.hardware.nfc@1.2`, controller firmware 1.1.32). It then waited forever in `nfcManager_doInitialize` for
+`NFA_DM_ENABLE_EVT`, and NfcService's watchdog aborted it every 90 s. The last stack log line was HCI's
+"after updating NFCEE id c0" (the eSE), which looked like an eSE wait. It was not: skipping the eSE's APDU pipe
+check changed nothing.
+
+Cause, read from the live process: `nfa_sys_cback_notify_enable_complete` sends `NFA_DM_ENABLE_EVT` only when
+`nfa_sys_cb.enable_cplt_flags` (+0xb0) equals `enable_cplt_mask` (+0xb2). On this firmware the T4T NFCEE
+subsystem (NFA id 9) reports enable-complete although the stack never put it in the mask: flags 0x06ec, mask
+0x04ec. Every subsystem the stack waits for was ready.
+
+Fix (`guest_prepare.sh`): at the switch, the image's `libnfc-nxpsn.so` (sha256 4e23dc67…) is copied to the stage,
+one instruction is changed at file offset 0xa2128 (`cmp w8, w9` → `bics wzr, w9, w8`: "every bit of the mask is
+set"), the result is checked (61e29ce5…) and bound over the image's file for the session. Any other hash leaves
+NFC hidden as before. `ONEOS_A13_NFC=0` turns it off. Tested: Settings shows NFC on, tags are discovered and read
+(MIFARE Classic, NDEF check, presence check), and NfcService has no watchdog aborts.
+
+Not included: payments. SecureElement (the guest's OMAPI service) stays hidden, and nothing in the session
+writes to the eSE or its applets, so Samsung Wallet and Google Wallet tap-to-pay do not work in One UI 5.1. One
+UI 9's payments are not affected.
+
+## Return rebooted on frozen apps (0.1.5, 2026-12-12)
+
+The failsafe rebooted a return again (22:43:34-22:45:49): the guest's AR Emoji and Notes were in state D,
+waiting in `__refrigerator`. Samsung's app freezer (Freecess, also in One UI 5.1's framework) uses the cgroup v1
+freezer: it moves apps into `/dev/freezer/frozen`, which stays FROZEN. SIGKILL does not reach a task there until
+it is thawed, and the return only thawed cgroup v2 (`cgroup.freeze`). Gate B's 5 s wait also rescanned all of
+`/proc` with `stat` on every try, which took 2 min 15 s.
+
+Fix (`return_to_oneui.sh`): `thaw_v1` moves every task of a FROZEN or FREEZING v1 freezer group to the freezer
+root before the kill loop (attaching to a thawed group thaws the task). One UI 9's apps are not running during a
+return, so these are all the guest's. `kill_ns` and Gate B thaw each pid the same way before killing it, and Gate
+B waits on the survivors only. A return after this change was clean (43 s, no reboot), but no app was frozen
+in that test, so the thaw path itself has not run on the phone yet.
+
 ## CSC carrier configuration (/optics), rounds 27-28 (2026-12-05)
 
 The guest's `/optics`, `/prism` and `/omr` are empty folders, so `SemCscFeature` finds no carrier features

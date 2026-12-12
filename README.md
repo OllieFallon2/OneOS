@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.4" src="https://img.shields.io/badge/version-0.1.4-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.5" src="https://img.shields.io/badge/version-0.1.5-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.4.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.5.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,11 +80,12 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.4
+## Known issues in 0.1.5
 
-- **NFC is unavailable** in One UI 5.1 (shown as not supported in Settings). Android 13's NFC stack hangs
-  when it talks to One UI 9's NFC hardware service, so this build turns it off. Samsung Pay and tap-to-pay
-  do not work.
+- **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
+  One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
+  controls and which One UI 5.1 is kept away from so that payments keep working in One UI 9. A solution will
+  be looked for, but it cannot be promised, given how OneOS runs One UI 5.1 on top of One UI 9.
 - **The first boot after a fresh setup can hang** on the permission controller. This will result in an auto-return to One UI 9. Switch again to One UI 5.1 and the second boot works.
 - **Chrome crashes** until you update it from the Play Store. The preinstalled build is 32-bit, and One UI
   9 on the S23 runs 64-bit apps only.
@@ -124,6 +125,11 @@ On top of upstream OneOS 0.5.56:
   One UI 5.1's Device Health Manager, which upstream hides in One UI guests.
 - **Returning with an app open** (0.1.4): a return no longer ends in a reboot when an app such as Gallery
   still holds session files.
+- **NFC** (0.1.5): NFC is on in One UI 5.1, and tags and cards are read and passed to apps, as in One UI 9. One UI 5.1's NFC stack used to hang at start-up on One UI 9's NFC firmware. The session
+  now applies a one-instruction fix to it ([docs/oneui51-image.md](docs/oneui51-image.md)). Tap-to-pay is not
+  included (see Known issues).
+- **Returning with frozen apps** (0.1.5): a return no longer ends in a reboot when Samsung's app freezer had
+  paused apps in One UI 5.1.
 - **Only One UI 5.1, only on the S23**: the other systems, phones and OEM patch code were removed, along
   with update checks against upstream's releases, so this app never offers or downloads upstream builds.
 
