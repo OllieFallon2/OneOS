@@ -1873,8 +1873,10 @@ ro.miui.backdrop_sampling_enabled=true"
     # core). log.tag = W for the session: liblog drops lines under it before they are formatted, so warnings,
     # errors, crashes (AndroidRuntime, the crash buffer) and the events buffer stay. OneOS's own tags and the
     # ones its scripts read (dexopt, shutdown and display diagnostics) stay at I. One UI 9's lmkd (it serves the
-    # guest) rejects Samsung's Android 13 priority packets ("LMK_PROCS_PRIO received invalid packet format",
-    # 8,500 lines a boot): F for the session. System.err to E: Samsung Cloud's post-boot package scan printed
+    # guest) rejected Samsung's Android 13 priority packets ("LMK_PROCS_PRIO received invalid packet format",
+    # 8,500 lines a boot): F for the session. 0.1.6: those packets left every guest app at oom_score_adj -1000
+    # and a full RAM panicked the phone; services_patched.jar now sends standard LMK_PROCPRIO
+    # (patches/a13_lmkd_procprio_dex.py). Samsung's other lmkd commands still log there, so F stays. System.err to E: Samsung Cloud's post-boot package scan printed
     # 1,100 stack-trace lines in 30 s (apps the image lacks). All restored on return like every session prop.
     # ONEOS_GUEST_LOG_INFO=1 (above) or ONEOS_A13_QUIET_LOG=0 keeps the full log.
     if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_QUIET_LOG:-1}" = 1 ] && [ "${ONEOS_GUEST_LOG_INFO:-0}" != 1 ]; then

@@ -267,6 +267,31 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## App OOM priorities and the out-of-memory panic (0.1.6, 2026-12-13)
+
+A serious bug, present since v0.1. About 86 minutes into a session the phone hard-rebooted:
+`/proc/reset_reason` KPON, panic "System is deadlocked on memory" from `out_of_memory`. The panic's task list
+(`/proc/last_kmsg`) had 280 tasks, every one with `oom_score_adj` -1000, apps included (system_server,
+Chrome, YouTube, eBay). Free RAM was 12 MB. With nothing killable, the kernel's OOM killer panics.
+
+Cause: no guest app ever got an OOM priority. Samsung's Android 13 `ProcessList.setOomAdj(IIII)` sends
+priorities with Samsung's own "re-entry LMK" command, number 11 (cmd, pid, uid, adj, extra), whenever
+`DynamicHiddenApp.LMK_ENABLE_REENTRY_LMK` is set (hard-coded true). In Android 14+ lmkd, command 11 means
+something else, and One UI 9's lmkd, the only lmkd in a session, dropped every one ("LMK_PROCS_PRIO received
+invalid packet format", about 8,500 lines a boot). v0.1 had noticed those lines but only silenced them
+(`log.tag.lmkd=F`, guest_props.sh). Every app kept the zygote's -1000, so lmkd could not close background
+apps and memory filled up over a long session.
+
+Fix (`switcher/patches/a13_lmkd_procprio_dex.py`, applied to the set's `services_patched.jar`): both readers of
+the flag (`ProcessList.setOomAdj(IIII)` and `BGProtectManager.setCustomADJAndGetProcState`) get
+`const/4 v2, 0; nop` in place of `sget-boolean v2, LMK_ENABLE_REENTRY_LMK`. setOomAdj then sends the standard
+`LMK_PROCPRIO` (command 1: pid, uid, adj). This is a 4-byte dex edit at each place, with the dex SHA-1 and
+Adler-32 recomputed and every other jar entry copied unchanged. Tested: in a session, the guest's foreground
+app is at 0, services and recent apps at 100-800, and cached apps at 900-999.
+
+Samsung's other lmkd commands (10 parameter, 12 launch pid, 13 camera kill boost, 14 re-entry mode) still
+reach One UI 9's lmkd under their old numbers. None of them sets priorities. They are not changed in 0.1.6.
+
 ## NFC (0.1.5, 2026-12-12)
 
 Up to 0.1.4 the guest had no NFC: NfcNci was hidden and the guest's NFC feature files were emptied. With NfcNci

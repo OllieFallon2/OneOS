@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.5" src="https://img.shields.io/badge/version-0.1.5-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.6" src="https://img.shields.io/badge/version-0.1.6-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.5.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.6.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,7 +80,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.5
+## Known issues in 0.1.6
 
 - **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
   One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
@@ -125,6 +125,10 @@ On top of upstream OneOS 0.5.56:
   One UI 5.1's Device Health Manager, which upstream hides in One UI guests.
 - **Returning with an app open** (0.1.4): a return no longer ends in a reboot when an app such as Gallery
   still holds session files.
+- **Memory management** (0.1.6, important): before 0.1.6, One UI 5.1's apps never got the priorities Android uses
+  to close background apps when RAM runs low, so nothing could be closed. In a long session with many apps
+  opened, RAM could fill completely and the phone crashed and rebooted (a kernel panic). This was an oversight
+  present since the first release; 0.1.6 fixes it, and updating is strongly recommended.
 - **NFC** (0.1.5): NFC is on in One UI 5.1, and tags and cards are read and passed to apps, as in One UI 9. One UI 5.1's NFC stack used to hang at start-up on One UI 9's NFC firmware. The session
   now applies a one-instruction fix to it ([docs/oneui51-image.md](docs/oneui51-image.md)). Tap-to-pay is not
   included (see Known issues).
